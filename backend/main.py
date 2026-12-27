@@ -1,14 +1,21 @@
 """
-PLAYBOY EA - FastAPI Application
-Version: 2.4.0
+PLAYBOY EA - Main FastAPI Application
+Version: 2.5.0
 
-Historical market analysis, persistent historical data storage,
-offline paper execution, historical performance analytics,
-and historical robustness analysis.
+Integrated components:
+    - Historical market analysis.
+    - Multi-timeframe analysis.
+    - Persistent historical storage.
+    - Historical paper simulation.
+    - Historical performance analytics.
+    - Monte Carlo robustness analysis.
+    - Walk-forward validation.
+    - Historical strategy evaluation.
 
-No live trading execution.
-No broker connectivity.
-No real order placement.
+Research and offline simulation only.
+
+No live broker connectivity.
+No real-money order execution.
 """
 
 from __future__ import annotations
@@ -29,10 +36,25 @@ from backend.core.market_data import (
     validate_candles,
 )
 
-from backend.storage_api import router as storage_router
-from backend.paper_api import router as paper_router
-from backend.analytics_api import router as analytics_router
-from backend.robustness_api import router as robustness_router
+from backend.storage_api import (
+    router as storage_router,
+)
+
+from backend.paper_api import (
+    router as paper_router,
+)
+
+from backend.analytics_api import (
+    router as analytics_router,
+)
+
+from backend.robustness_api import (
+    router as robustness_router,
+)
+
+from backend.strategy_evaluation_api import (
+    router as strategy_evaluation_router,
+)
 
 
 # ============================================================
@@ -40,10 +62,12 @@ from backend.robustness_api import router as robustness_router
 # ============================================================
 
 APP_NAME = "PLAYBOY EA"
-APP_VERSION = "2.4.0"
+APP_VERSION = "2.5.0"
 
 MAX_CANDLES_PER_SERIES = 50_000
+
 MAX_ADDITIONAL_TIMEFRAMES = 8
+
 MAX_ADDITIONAL_INSTRUMENTS = 25
 
 SUPPORTED_MARKETS = [
@@ -67,7 +91,7 @@ SUPPORTED_TIMEFRAME_LIST = [
 
 
 # ============================================================
-# API DATA MODELS
+# INPUT MODELS
 # ============================================================
 
 class CandleInput(BaseModel):
@@ -211,15 +235,19 @@ class HistoricalAnalysisRequest(BaseModel):
 
 app = FastAPI(
     title=APP_NAME,
+
     description=(
         "Historical market analysis, persistent historical "
-        "data storage, offline paper execution, historical "
-        "performance analytics, and historical robustness "
-        "analysis. No live broker connectivity or real-money "
-        "execution."
+        "data storage, offline paper simulation, performance "
+        "analytics, Monte Carlo robustness and walk-forward "
+        "strategy evaluation. No live broker connection or "
+        "real-money execution."
     ),
+
     version=APP_VERSION,
+
     docs_url="/docs",
+
     redoc_url="/redoc",
 )
 
@@ -228,43 +256,72 @@ app = FastAPI(
 # ROUTER REGISTRATION
 # ============================================================
 
-# Persistent historical market data.
-app.include_router(storage_router)
+# Historical market storage.
+app.include_router(
+    storage_router
+)
 
 # Historical paper simulation.
-app.include_router(paper_router)
+app.include_router(
+    paper_router
+)
 
-# Historical performance analytics.
-app.include_router(analytics_router)
+# Historical simulation performance.
+app.include_router(
+    analytics_router
+)
 
-# Monte Carlo and walk-forward robustness analysis.
-app.include_router(robustness_router)
+# Monte Carlo and walk-forward robustness.
+app.include_router(
+    robustness_router
+)
+
+# Historical strategy evaluation.
+app.include_router(
+    strategy_evaluation_router
+)
 
 
 # ============================================================
-# DATA CONVERSION AND VALIDATION
+# SYMBOL VALIDATION
 # ============================================================
 
-def _normalise_symbol(symbol: str) -> str:
+def _normalise_symbol(
+    symbol: str,
+) -> str:
 
     if not isinstance(symbol, str):
-        raise ValueError("Symbol must be text.")
+        raise ValueError(
+            "Symbol must be text."
+        )
 
     value = symbol.strip().upper()
 
     if not value:
-        raise ValueError("Symbol cannot be empty.")
+        raise ValueError(
+            "Symbol cannot be empty."
+        )
 
     if len(value) > 20:
-        raise ValueError("Symbol is too long.")
+        raise ValueError(
+            "Symbol is too long."
+        )
 
     return value
 
 
-def _normalise_timeframe(timeframe: str) -> str:
+# ============================================================
+# TIMEFRAME VALIDATION
+# ============================================================
+
+def _normalise_timeframe(
+    timeframe: str,
+) -> str:
 
     if not isinstance(timeframe, str):
-        raise ValueError("Timeframe must be text.")
+        raise ValueError(
+            "Timeframe must be text."
+        )
 
     value = timeframe.strip().upper()
 
@@ -276,22 +333,16 @@ def _normalise_timeframe(timeframe: str) -> str:
     return value
 
 
+# ============================================================
+# CANDLE CONVERSION
+# ============================================================
+
 def _convert_candles(
     symbol: str,
     timeframe: str,
     rows: List[CandleInput],
 ) -> List[Candle]:
-    """
-    Convert validated API records into Candle objects.
-
-    The underlying market-data validator enforces:
-    - One symbol and timeframe per series.
-    - Valid OHLC relationships.
-    - Finite positive prices.
-    - Non-negative finite volume.
-    - Timezone-aware timestamps.
-    - Strict chronological ordering.
-    """
+    """Convert validated API candle objects into engine candles."""
 
     if not rows:
         raise ValueError(
@@ -403,7 +454,9 @@ def _convert_additional_market_data(
 
     for raw_symbol, rows in market_data.items():
 
-        symbol = _normalise_symbol(raw_symbol)
+        symbol = _normalise_symbol(
+            raw_symbol
+        )
 
         if symbol == primary_symbol:
             raise ValueError(
@@ -426,7 +479,7 @@ def _convert_additional_market_data(
 
 
 # ============================================================
-# GENERAL ENDPOINTS
+# HOME
 # ============================================================
 
 @app.get("/")
@@ -434,67 +487,93 @@ def home():
 
     return {
         "system": APP_NAME,
-        "status": "API_AVAILABLE",
+
         "version": APP_VERSION,
 
+        "status": "API_AVAILABLE",
+
         "mode": (
-            "HISTORICAL_ANALYSIS_PAPER_SIMULATION_ANALYTICS"
-            "_AND_ROBUSTNESS"
+            "HISTORICAL_ANALYSIS_AND_OFFLINE_RESEARCH"
         ),
 
         "markets": SUPPORTED_MARKETS,
 
-        "intelligence": (
-            "HYBRID DETERMINISTIC ANALYSIS"
-        ),
+        "timeframes": SUPPORTED_TIMEFRAME_LIST,
 
         "storage": "SQLITE_HISTORICAL_STORAGE",
 
-        "paper_execution": True,
+        "historical_analysis": True,
+
+        "paper_simulation": True,
+
         "performance_analytics": True,
-        "robustness_analysis": True,
+
+        "monte_carlo_analysis": True,
+
+        "walk_forward_analysis": True,
+
+        "strategy_evaluation": True,
 
         "live_market_feed": False,
-        "live_execution": False,
+
         "broker_connection": False,
 
-        "timeframes": SUPPORTED_TIMEFRAME_LIST,
+        "live_execution": False,
     }
 
+
+# ============================================================
+# HEALTH CHECK
+# ============================================================
 
 @app.get("/health")
 def health():
 
     return {
         "status": "HEALTHY",
+
         "application": APP_NAME,
+
         "version": APP_VERSION,
 
         "api_available": True,
+
         "historical_analysis": True,
+
+        "historical_storage_api": True,
+
         "paper_execution_api": True,
+
         "performance_analytics_api": True,
+
         "robustness_api": True,
 
-        "live_execution": False,
+        "strategy_evaluation_api": True,
+
+        "live_market_feed": False,
+
         "broker_connection": False,
+
+        "live_execution": False,
     }
 
+
+# ============================================================
+# SYSTEM STATUS
+# ============================================================
 
 @app.get("/api/system/status")
 def system_status():
 
     return {
         "engine": APP_NAME,
+
         "version": APP_VERSION,
+
         "status": "API_AVAILABLE",
 
         "analysis_engine": (
             "INTEGRATED_NOT_FULLY_VALIDATED"
-        ),
-
-        "simulation_engine": (
-            "PAPER_EXECUTION_API_REGISTERED_NOT_VALIDATED"
         ),
 
         "historical_storage": (
@@ -502,7 +581,7 @@ def system_status():
         ),
 
         "paper_execution_api": (
-            "ROUTER_REGISTERED"
+            "ROUTER_REGISTERED_NOT_FULLY_VALIDATED"
         ),
 
         "performance_analytics_api": (
@@ -513,19 +592,29 @@ def system_status():
             "ROUTER_REGISTERED_NOT_FULLY_VALIDATED"
         ),
 
+        "strategy_evaluation_api": (
+            "ROUTER_REGISTERED_NOT_FULLY_VALIDATED"
+        ),
+
         "market_data_source": (
             "CLIENT_SUPPLIED_HISTORICAL_CANDLES"
         ),
 
         "live_market_feed": False,
-        "live_execution": False,
+
         "broker_connection": False,
+
+        "live_execution": False,
 
         "full_validation": (
             "PENDING_FINAL_TESTING_PHASE"
         ),
     }
 
+
+# ============================================================
+# SUPPORTED MARKETS
+# ============================================================
 
 @app.get("/api/markets")
 def markets():
@@ -538,16 +627,17 @@ def markets():
         ),
 
         "data_status": (
-            "HISTORICAL_DATA_MUST_BE_SUPPLIED_BY_CLIENT"
+            "HISTORICAL_DATA_MUST_BE_IMPORTED_OR_SUPPLIED"
         ),
 
         "live_market_feed": False,
+
         "live_execution": False,
     }
 
 
 # ============================================================
-# ANALYSIS CAPABILITIES
+# HISTORICAL ANALYSIS CAPABILITIES
 # ============================================================
 
 @app.get("/api/analysis/capabilities")
@@ -558,7 +648,8 @@ def analysis_capabilities():
 
         "analysis_groups": [
             "data_quality",
-            "technical_indicators_and_market_structure",
+            "technical_indicators",
+            "market_structure",
             "smart_money_concepts",
             "ict_historical_context",
             "fibonacci",
@@ -592,17 +683,18 @@ def analysis_capabilities():
             MAX_ADDITIONAL_INSTRUMENTS
         ),
 
-        "live_execution": False,
-        "trade_instructions": False,
-
         "machine_learning_status": (
             "NOT_TRAINED_OR_CONNECTED"
         ),
+
+        "trade_instructions": False,
+
+        "live_execution": False,
     }
 
 
 # ============================================================
-# HISTORICAL ANALYSIS ENDPOINT
+# HISTORICAL MARKET ANALYSIS
 # ============================================================
 
 @app.post("/api/analysis/historical")
@@ -610,12 +702,11 @@ def historical_analysis(
     request: HistoricalAnalysisRequest,
 ):
     """
-    Run the historical analysis orchestration pipeline.
+    Run the deterministic historical analysis pipeline.
 
-    Returns descriptive observations about supplied historical
-    candle data.
-
-    No broker connectivity or transaction execution.
+    Results describe the supplied historical data.
+    This endpoint does not place orders or generate
+    live-market instructions.
     """
 
     try:
@@ -628,20 +719,20 @@ def historical_analysis(
             request.timeframe
         )
 
-        # Primary historical dataset.
+        # Primary historical candles.
         primary_candles = _convert_candles(
             symbol=symbol,
             timeframe=timeframe,
             rows=request.candles,
         )
 
-        # Additional timeframes.
+        # Additional timeframe context.
         timeframe_data = _convert_timeframe_data(
             symbol=symbol,
             timeframe_data=request.timeframe_data,
         )
 
-        # Additional instruments.
+        # Optional additional instrument data.
         additional_market_data = (
             _convert_additional_market_data(
                 primary_symbol=symbol,
@@ -650,7 +741,7 @@ def historical_analysis(
             )
         )
 
-        # Configure analysis engines.
+        # Configure historical analysis engines.
         config = HistoricalAnalysisConfig(
             liquidity_tolerance=(
                 request.liquidity_tolerance
@@ -661,6 +752,7 @@ def historical_analysis(
             ),
 
             left_bars=request.left_bars,
+
             right_bars=request.right_bars,
 
             minimum_touches=(
@@ -694,11 +786,13 @@ def historical_analysis(
             event_limit=request.event_limit,
         )
 
-        # Run historical analysis.
         report = run_historical_analysis(
             candles=primary_candles,
+
             config=config,
+
             timeframe_data=timeframe_data,
+
             additional_market_data=additional_market_data,
         )
 
@@ -721,8 +815,12 @@ def api_information():
 
     return {
         "application": APP_NAME,
+
         "version": APP_VERSION,
+
         "status": "API_AVAILABLE",
+
+        "documentation": "/docs",
 
         "available_api_groups": [
             "system",
@@ -732,13 +830,20 @@ def api_information():
             "paper_execution",
             "performance_analytics",
             "robustness_analysis",
+            "strategy_evaluation",
         ],
 
-        "documentation": "/docs",
+        # --------------------------------------------
+        # Analysis
+        # --------------------------------------------
 
         "historical_analysis_endpoint": (
             "/api/analysis/historical"
         ),
+
+        # --------------------------------------------
+        # Paper simulation
+        # --------------------------------------------
 
         "paper_execution_endpoints": {
             "capabilities": (
@@ -758,6 +863,10 @@ def api_information():
             ),
         },
 
+        # --------------------------------------------
+        # Performance analytics
+        # --------------------------------------------
+
         "performance_analytics_endpoints": {
             "capabilities": (
                 "GET /api/paper/analytics/capabilities"
@@ -771,6 +880,10 @@ def api_information():
                 "GET /api/paper/analytics/compare"
             ),
         },
+
+        # --------------------------------------------
+        # Monte Carlo and walk-forward
+        # --------------------------------------------
 
         "robustness_endpoints": {
             "capabilities": (
@@ -786,9 +899,27 @@ def api_information():
             ),
         },
 
+        # --------------------------------------------
+        # Strategy evaluation
+        # --------------------------------------------
+
+        "strategy_evaluation_endpoints": {
+            "capabilities": (
+                "GET /api/strategy-evaluation/capabilities"
+            ),
+
+            "walk_forward": (
+                "POST /api/strategy-evaluation/walk-forward"
+            ),
+        },
+
+        # --------------------------------------------
+        # Historical storage
+        # --------------------------------------------
+
         "storage_endpoints": {
             "health": (
-                "/api/storage/health"
+                "GET /api/storage/health"
             ),
 
             "import_candles": (
@@ -808,13 +939,15 @@ def api_information():
             ),
         },
 
-        "live_market_feed": False,
-        "live_execution": False,
-        "broker_connection": False,
-
         "scope": (
             "HISTORICAL_RESEARCH_AND_OFFLINE_SIMULATION"
         ),
+
+        "live_market_feed": False,
+
+        "broker_connection": False,
+
+        "live_execution": False,
     }
 
 
