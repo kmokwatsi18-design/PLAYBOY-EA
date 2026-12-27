@@ -1,6 +1,6 @@
 """
 PLAYBOY EA - Multi-Timeframe Data Aggregation Engine
-Version: 1.0.0
+Version: 1.1.0
 
 Purpose:
     Convert validated lower-timeframe historical candles into
@@ -11,6 +11,7 @@ Supported timeframes:
 
 Features:
     - UTC-aligned timeframe aggregation.
+    - Monday-aligned weekly buckets.
     - Correct OHLC aggregation.
     - Volume summation.
     - Daily, weekly and monthly calendar boundaries.
@@ -19,10 +20,13 @@ Features:
     - Optional boundary-completeness filtering.
     - No interpolation or fabricated candles.
     - Chronological output validation.
+    - Explicit rejection of weekly candles that cross month boundaries
+      during monthly aggregation.
 
 Important:
     Timestamps are treated as candle opening times.
     UTC boundaries are used for aggregation.
+    Weekly buckets begin Monday at 00:00 UTC.
     Calendar-slot coverage is not equivalent to market-session
     coverage, because weekends and closures affect observations.
 
@@ -44,7 +48,7 @@ from backend.core.market_data import (
 
 
 ENGINE_NAME = "PLAYBOY EA Multi-Timeframe Data Aggregation Engine"
-ENGINE_VERSION = "1.0.0"
+ENGINE_VERSION = "1.1.0"
 
 
 # ---------------------------------------------------------------------
@@ -152,6 +156,7 @@ def _parse_timestamp(
 
     try:
         parsed = datetime.fromisoformat(raw)
+
     except ValueError as exc:
         raise ValueError(
             "Invalid ISO-8601 candle timestamp."
@@ -190,13 +195,39 @@ def _get_bucket_bounds(
         UTC calendar month.
     """
 
-    if timestamp.tzinfo is None:
+    if not isinstance(timestamp, datetime):
+        raise ValueError(
+            "Bucket timestamp must be a datetime object."
+        )
+
+    if timestamp.tzinfo is None or timestamp.utcoffset() is None:
         raise ValueError(
             "Bucket timestamp must be timezone-aware."
         )
 
     timestamp = timestamp.astimezone(timezone.utc)
 
+    # IMPORTANT:
+    # Weekly buckets must use calendar-week alignment.
+    # Unix epoch-based seven-day flooring is incorrect because
+    # 1970-01-01 was a Thursday.
+    if target_timeframe == "W1":
+
+        start = (
+            timestamp.replace(
+                hour=0,
+                minute=0,
+                second=0,
+                microsecond=0,
+            )
+            - timedelta(days=timestamp.weekday())
+        )
+
+        end = start + timedelta(days=7)
+
+        return start, end
+
+    # Fixed-duration timeframes.
     if target_timeframe in TIMEFRAME_SECONDS:
 
         seconds = TIMEFRAME_SECONDS[target_timeframe]
@@ -216,6 +247,7 @@ def _get_bucket_bounds(
 
         return start, end
 
+    # Calendar-month boundaries.
     if target_timeframe == "MN":
 
         start = datetime(
@@ -226,13 +258,16 @@ def _get_bucket_bounds(
         )
 
         if timestamp.month == 12:
+
             end = datetime(
                 timestamp.year + 1,
                 1,
                 1,
                 tzinfo=timezone.utc,
             )
+
         else:
+
             end = datetime(
                 timestamp.year,
                 timestamp.month + 1,
@@ -327,6 +362,24 @@ def _group_source_candles(
         source_end = (
             timestamp + timedelta(seconds=source_seconds)
         )
+
+        # Weekly OHLCV candles cannot be accurately divided
+        # between two calendar months.
+        if (
+            target_timeframe == "MN"
+            and source_timeframe == "W1"
+            and (
+                timestamp < bucket_start
+                or source_end > bucket_end
+            )
+        ):
+            raise ValueError(
+                f"Weekly source candle at index {index} "
+                "crosses a calendar-month boundary. "
+                "Monthly aggregation from this weekly candle "
+                "would produce inaccurate OHLCV data. "
+                "Use daily or lower-timeframe source candles."
+            )
 
         # A source candle must be fully contained inside
         # its target bucket.
@@ -446,9 +499,12 @@ def _analyse_bucket_coverage(
     observed_slots = len(ordered)
 
     if expected_slots is None:
+
         coverage_percent = None
         exceeds_expected = None
+
     else:
+
         coverage_percent = round(
             min(
                 100.0,
@@ -472,6 +528,7 @@ def _analyse_bucket_coverage(
 
     return {
         "bucket_start": bucket_start.isoformat(),
+
         "bucket_end": bucket_end.isoformat(),
 
         "observed_source_candles": observed_slots,
@@ -549,7 +606,10 @@ def resample_candles(
         "target_timeframe",
     )
 
-    source = data[0].timeframe.strip().upper()
+    source = _normalise_timeframe(
+        data[0].timeframe,
+        "source_timeframe",
+    )
 
     if target == source:
         raise ValueError(
@@ -564,11 +624,6 @@ def resample_candles(
     if source == "MN":
         raise ValueError(
             "Monthly candles cannot be resampled into a higher timeframe."
-        )
-
-    if target == "MN" and source == "MN":
-        raise ValueError(
-            "Source and target timeframes cannot be identical."
         )
 
     symbol = data[0].symbol.strip().upper()
@@ -600,6 +655,7 @@ def resample_candles(
             require_full_boundary_coverage
             and not coverage["full_boundary_coverage"]
         ):
+
             omitted_buckets += 1
 
             coverage["aggregation_status"] = (
@@ -607,6 +663,7 @@ def resample_candles(
             )
 
             bucket_reports.append(coverage)
+
             continue
 
         aggregated = _aggregate_bucket(
@@ -637,6 +694,7 @@ def resample_candles(
 
     return {
         "engine": ENGINE_NAME,
+
         "version": ENGINE_VERSION,
 
         "status": (
@@ -653,10 +711,15 @@ def resample_candles(
 
         "summary": {
             "source_candles": len(data),
+
             "target_buckets_found": total_buckets,
+
             "aggregated_candles": aggregated_count,
+
             "omitted_buckets": omitted_buckets,
+
             "partial_boundary_buckets": partial_count,
+
             "complete_boundary_buckets": (
                 total_buckets - partial_count
             ),
@@ -668,36 +731,62 @@ def resample_candles(
 
         "configuration": {
             "timestamp_reference": "CANDLE_OPEN_TIME",
+
             "timezone": "UTC",
+
+            "weekly_bucket_start": "MONDAY_00:00_UTC",
+
             "ohlcv_method": "STANDARD_AGGREGATION",
+
             "volume_method": "SUM",
+
             "require_full_boundary_coverage": (
                 require_full_boundary_coverage
             ),
+
             "missing_bars_interpolated": False,
         },
 
         "limitations": [
             "Aggregation uses UTC calendar boundaries.",
+
+            "Weekly buckets begin Monday at 00:00 UTC.",
+
             "Market-specific trading calendars are not applied.",
+
             "Calendar-slot coverage is not true market-session coverage.",
+
             "Missing source candles are never fabricated.",
+
             "Partial buckets can represent incomplete historical coverage.",
+
             "Volume values are summed exactly as supplied.",
+
             "Broker-specific volume differences are not reconciled.",
+
             "Strict boundary filtering can exclude legitimate market-session bars.",
+
+            "Weekly candles crossing month boundaries cannot be split accurately.",
+
+            "Use daily or lower-timeframe source data for monthly aggregation.",
+
             "This engine performs historical data transformation only.",
+
             "No predictions or trading instructions are generated.",
         ],
     }
 
 
-# Descriptive alias
+# ---------------------------------------------------------------------
+# DESCRIPTIVE ALIAS
+# ---------------------------------------------------------------------
+
 def aggregate_timeframe(
     candles: Sequence[Candle],
     target_timeframe: str,
     **kwargs: Any,
 ) -> Dict[str, Any]:
+
     return resample_candles(
         candles,
         target_timeframe,
