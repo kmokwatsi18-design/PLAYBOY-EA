@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070b16">
+  <title>PLAYBOY EA — Historical Chart Workspace</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+
+  <style>
+    :root {
+      --bg: #070b16;
+      --panel: #0d1629;
+      --panel2: #101d34;
+      --line: rgba(133,169,225,.14);
+      --blue: #2685ff;
+      --cyan: #35d5ff;
+      --text: #edf4ff;
+      --muted: #8496b5;
+      --green: #35d49a;
+      --red: #ff617d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(
+          ellipse at 72% -10%,
+          rgba(34,112,255,.17),
+          transparent 38%
+        ),
+        var(--bg);
+      color: var(--text);
+      font-family: "DM Sans", system-ui, sans-serif;
+    }
+
+    button, select, input {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .shell {
+      max-width: 1600px;
+      margin: auto;
+      padding: 24px;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .brand-mark {
+      height: 44px;
+      width: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 13px;
+      background: linear-gradient(145deg,#45b8ff,#1554d9);
+      font-weight: 900;
+      font-size: 22px;
+      box-shadow: 0 0 26px #2685ff55;
+    }
+
+    .brand-name {
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+    }
+
+    .brand-sub {
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      margin-top: 4px;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .7px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #67758f;
+    }
+
+    .status-dot.ok {
+      background: var(--green);
+      box-shadow: 0 0 11px var(--green);
+    }
+
+    .status-dot.bad {
+      background: var(--red);
+    }
+
+    .button {
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 10px 14px;
+      background: #132443;
+      color: var(--text);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .6px;
+    }
+
+    .button.primary {
+      border: 0;
+      background: linear-gradient(120deg,#258dff,#1554d9);
+      box-shadow: 0 6px 20px #2685ff38;
+    }
+
+    .button:disabled {
+      opacity: .55;
+      cursor: wait;
+    }
+
+    .intro {
+      padding: 25px 28px;
+      border: 1px solid rgba(66,142,255,.24);
+      border-radius: 17px;
+      background:
+        radial-gradient(
+          circle at 88% 25%,
+          rgba(40,133,255,.25),
+          transparent 30%
+        ),
+        linear-gradient(110deg,#101f3b,#0b1428 65%,#10244a);
+      margin-bottom: 18px;
+    }
+
+    .eyebrow {
+      color: var(--cyan);
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 2.5px;
+    }
+
+    h1 {
+      font-size: clamp(24px,3.3vw,36px);
+      letter-spacing: -1.2px;
+      margin: 11px 0 8px;
+    }
+
+    .intro p {
+      max-width: 720px;
+      color: #9eafcb;
+      font-size: 12px;
+      line-height: 1.8;
+      margin: 0;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+      padding: 17px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: linear-gradient(145deg,#0f1b31,#0a1222);
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      display: block;
+      color: #8295b7;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 1.2px;
+      margin: 0 0 8px;
+    }
+
+    .field select,
+    .field input {
+      width: 100%;
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #080f1d;
+      color: var(--text);
+      padding: 0 11px;
+      outline: none;
+      font-size: 11px;
+    }
+
+    .field select:focus,
+    .field input:focus {
+      border-color: var(--blue);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4,minmax(0,1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 14px 16px;
+      background: linear-gradient(145deg,#101e36,#0b1425);
+      min-width: 0;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 8px;
+      letter-spacing: 1.25px;
+      font-weight: 900;
+    }
+
+    .metric-value {
+      font-size: 19px;
+      font-weight: 900;
+      margin-top: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .metric-note {
+      color: #7387a8;
+      font-size: 9px;
+      margin-top: 4px;
+    }
+
+    .chart-panel {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(145deg,#0e192d,#091221);
+      padding: 16px;
+      box-shadow: 0 18px 55px #0005;
+    }
+
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 13px;
+    }
+
+    .chart-title {
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: .5px;
+    }
+
+    .chart-sub {
+      font-size: 9px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    .overlays {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      flex-wrap: wrap;
+      color: #a7b7d1;
+      font-size: 10px;
+    }
+
+    .overlays label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .overlays input {
+      accent-color: var(--blue);
+    }
+
+    #chart {
+      height: 520px;
+      width: 100%;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .chart-toolbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .chart-toolbar .left,
+    .chart-toolbar .right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .small {
+      font-size: 9px;
+      color: var(--muted);
+    }
+
+    .message {
+      margin-top: 13px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 12px 14px;
+      background: #0a1425;
+      color: #93a7c8;
+      font-size: 10px;
+      line-height: 1.7;
+    }
+
+    .message.error {
+      border-color: #ff617d55;
+      color: #ff9aab;
+      background: #24111b;
+    }
+
+    .footer {
+      padding: 19px 2px;
+      color: #697d9e;
+      font-size: 9px;
+      line-height: 1.8;
+    }
+
+    @media(max-width:980px) {
+      .controls {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+      }
+
+      .controls .action {
+        grid-column: span 2;
+      }
+
+      .metrics {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+      }
+
+      #chart {
+        height: 430px;
+      }
+    }
+
+    @media(max-width:600px) {
+      .shell {
+        padding: 13px;
+      }
+
+      .top {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .intro {
+        padding: 20px;
+      }
+
+      .controls {
+        grid-template-columns: 1fr 1fr;
+        padding: 12px;
+      }
+
+      .controls .action {
+        grid-column: span 2;
+      }
+
+      .metrics {
+        gap: 8px;
+      }
+
+      .metric {
+        padding: 12px;
+      }
+
+      .metric-value {
+        font-size: 16px;
+      }
+
+      .chart-panel {
+        padding: 11px;
+      }
+
+      #chart {
+        height: 360px;
+      }
+
+      .chart-head {
+        align-items: flex-start;
+      }
+    }
+
+    @media(max-width:370px) {
+      .controls,
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+
+      .controls .action {
+        grid-column: auto;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="shell">
+
+    <header class="top">
+      <div class="brand">
+        <div class="brand-mark">P</div>
+
+        <div>
+          <div class="brand-name">PLAYBOY EA</div>
+          <div class="brand-sub">HISTORICAL INTELLIGENCE TERMINAL</div>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <div class="status">
+          <span id="statusDot" class="status-dot"></span>
+          <span id="statusText">CONNECTING TO DATA API</span>
+        </div>
+
+        <button class="button" id="backButton" type="button">
+          ← DASHBOARD
+        </button>
+      </div>
+    </header>
+
+    <section class="intro">
+      <div class="eyebrow">MARKET DATA VISUALIZATION</div>
+
+      <h1>Historical Chart Workspace</h1>
+
+      <p>
+        Explore stored OHLCV candles with a responsive candlestick chart,
+        optional moving averages and volume. Every plotted candle is
+        retrieved from the PLAYBOY EA historical database; this page does
+        not generate synthetic market prices or trading instructions.
+      </p>
+    </section>
+
+    <section class="controls" aria-label="Chart data controls">
+
+      <div class="field">
+        <label for="symbolSelect">INSTRUMENT</label>
+        <select id="symbolSelect">
+          <option value="">Loading datasets…</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="timeframeSelect">TIMEFRAME</label>
+        <select id="timeframeSelect">
+          <option value="">—</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="limitSelect">CANDLES TO LOAD</label>
+        <select id="limitSelect">
+          <option value="500">500</option>
+          <option value="1000" selected>1,000</option>
+          <option value="2000">2,000</option>
+          <option value="5000">5,000</option>
+          <option value="10000">10,000</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="apiBase">BACKEND API URL</label>
+        <input
+          id="apiBase"
+          type="url"
+          placeholder="Same origin or backend URL"
+          autocomplete="url"
+        >
+      </div>
+
+      <div class="action">
+        <button class="button primary" id="loadButton" type="button">
+          LOAD CHART
+        </button>
+      </div>
+
+    </section>
+
+    <section class="metrics" aria-label="Selected candle details">
+
+      <div class="metric">
+        <div class="metric-label">LATEST CLOSE</div>
+        <div class="metric-value" id="latestClose">—</div>
+        <div class="metric-note" id="latestTime">
+          Waiting for historical candles
+        </div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-label">DATASET CANDLES</div>
+        <div class="metric-value" id="candleCount">—</div>
+        <div class="metric-note">Candles returned by the API</div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-label">VISIBLE RANGE</div>
+        <div class="metric-value" id="visibleRange">—</div>
+        <div class="metric-note">First to last loaded timestamp</div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-label">LATEST CHANGE</div>
+        <div class="metric-value" id="latestChange">—</div>
+        <div class="metric-note" id="latestChangeNote">
+          Close versus previous close
+        </div>
+      </div>
+
+    </section>
+
+    <section class="chart-panel">
+
+      <div class="chart-head">
+
+        <div>
+          <div class="chart-title" id="chartTitle">
+            PRICE STRUCTURE
+          </div>
+
+          <div class="chart-sub" id="chartSubtitle">
+            Select a dataset to begin.
+          </div>
+        </div>
+
+        <div class="overlays">
+          <label>
+            <input type="checkbox" id="ma20Toggle" checked>
+            SMA 20
+          </label>
+
+          <label>
+            <input type="checkbox" id="ma50Toggle">
+            SMA 50
+          </label>
+
+          <label>
+            <input type="checkbox" id="volumeToggle" checked>
+            Volume
+          </label>
+        </div>
+
+      </div>
+
+      <div
+        id="chart"
+        role="img"
+        aria-label="Historical candlestick chart"
+      ></div>
+
+      <div class="chart-toolbar">
+
+        <div class="left">
+          <button class="button" id="fitButton" type="button">
+            FIT DATA
+          </button>
+
+          <button class="button" id="refreshButton" type="button">
+            REFRESH DATA
+          </button>
+        </div>
+
+        <div class="right">
+          <span class="small" id="sourceInfo">
+            Source: historical SQLite storage API
+          </span>
+        </div>
+
+      </div>
+
+      <div class="message" id="message">
+        Loading the historical dataset catalogue…
+      </div>
+
+    </section>
+
+    <footer class="footer">
+      PLAYBOY EA · HISTORICAL RESEARCH MODE ONLY · No broker connection,
+      live market feed, automated order placement or real-money execution
+      is provided by this workspace.
+    </footer>
+
+  </main>
+
+  <script>
+    "use strict";
+
+    const API_STORAGE_KEY = "playboy_ea_api_base";
+
+    const $ = (id) => document.getElementById(id);
+
+    let datasets = [];
+    let chart = null;
+    let candleSeries = null;
+    let ma20Series = null;
+    let ma50Series = null;
+    let volumeSeries = null;
+    let currentCandles = [];
+    let activeRequest = null;
+
+    function apiBase() {
+      const fromInput = $("apiBase").value.trim();
+      const saved = localStorage.getItem(API_STORAGE_KEY) || "";
+      const value = fromInput || saved;
+
+      return value
+        ? value.replace(/\/+$/, "")
+        : window.location.origin;
+    }
+
+    async function apiGet(path, signal) {
+      const response = await fetch(apiBase() + path, {
+        method: "GET",
+        headers: {
+          "Accept": "application/json"
+        },
+        cache: "no-store",
+        signal
+      });
+
+      if (!response.ok) {
+        let detail = "HTTP " + response.status;
+
+        try {
+          const body = await response.json();
+
+          if (body && body.detail) {
+            detail = String(body.detail);
+          }
+        } catch (_) {}
+
+        throw new Error(detail);
+      }
+
+      return response.json();
+    }
+
+    function setStatus(online, text) {
+      $("statusDot").className =
+        "status-dot " + (online ? "ok" : "bad");
+
+      $("statusText").textContent = text;
+    }
+
+    function setMessage(text, isError = false) {
+      $("message").textContent = text;
+
+      $("message").className =
+        "message" + (isError ? " error" : "");
+    }
+
+    function formatPrice(value) {
+      if (!Number.isFinite(value)) {
+        return "—";
+      }
+
+      return new Intl.NumberFormat(undefined, {
+        maximumFractionDigits: 5
+      }).format(value);
+    }
+
+    function formatDate(value) {
+      const date = new Date(value);
+
+      return Number.isNaN(date.getTime())
+        ? String(value || "—")
+        : date.toLocaleString();
+    }
+
+    function toChartTime(timestamp) {
+      const milliseconds = Date.parse(timestamp);
+
+      if (!Number.isFinite(milliseconds)) {
+        return null;
+      }
+
+      return Math.floor(milliseconds / 1000);
+    }
+
+    function initChart() {
+      if (!window.LightweightCharts) {
+        setMessage(
+          "The chart library could not be loaded. Check the network connection and reload this page.",
+          true
+        );
+
+        return false;
+      }
+
+      const host = $("chart");
+
+      chart = LightweightCharts.createChart(host, {
+        width: host.clientWidth,
+        height: host.clientHeight,
+
+        layout: {
+          background: {
+            type: "solid",
+            color: "#091321"
+          },
+          textColor: "#9eb0ce",
+          fontFamily: "DM Sans, sans-serif"
+        },
+
+        grid: {
+          vertLines: {
+            color: "rgba(107,145,205,.08)"
+          },
+          horzLines: {
+            color: "rgba(107,145,205,.08)"
+          }
+        },
+
+        crosshair: {
+          mode: LightweightCharts.CrosshairMode.Normal,
+
+          vertLine: {
+            color: "#398fff66",
+            labelBackgroundColor: "#1554a8"
+          },
+
+          horzLine: {
+            color: "#398fff66",
+            labelBackgroundColor: "#1554a8"
+          }
+        },
+
+        rightPriceScale: {
+          borderColor: "rgba(133,169,225,.15)",
+          scaleMargins: {
+            top: 0.08,
+            bottom: 0.23
+          }
+        },
+
+        timeScale: {
+          borderColor: "rgba(133,169,225,.15)",
+          timeVisible: true,
+          secondsVisible: false,
+          rightOffset: 4
+        },
+
+        localization: {
+          priceFormatter: formatPrice
+        }
+      });
+
+      candleSeries = chart.addCandlestickSeries({
+        upColor: "#35d49a",
+        downColor: "#ff617d",
+        borderUpColor: "#35d49a",
+        borderDownColor: "#ff617d",
+        wickUpColor: "#35d49a",
+        wickDownColor: "#ff617d",
+        priceLineVisible: true,
+        lastValueVisible: true
+      });
+
+      ma20Series = chart.addLineSeries({
+        color: "#35d5ff",
+        lineWidth: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false
+      });
+
+      ma50Series = chart.addLineSeries({
+        color: "#a58bff",
+        lineWidth: 2,
+        priceLineVisible: false,
+        lastValueVisible: false,
+        crosshairMarkerVisible: false
+      });
+
+      volumeSeries = chart.addHistogramSeries({
+        priceFormat: {
+          type: "volume"
+        },
+        priceScaleId: "volume",
+        lastValueVisible: false,
+        priceLineVisible: false,
+        scaleMargins: {
+          top: 0.83,
+          bottom: 0
+        }
+      });
+
+      chart.priceScale("volume").applyOptions({
+        scaleMargins: {
+          top: 0.83,
+          bottom: 0
+        },
+        borderVisible: false
+      });
+
+      const observer = new ResizeObserver(() => {
+        if (chart) {
+          chart.applyOptions({
+            width: host.clientWidth,
+            height: host.clientHeight
+          });
+        }
+      });
+
+      observer.observe(host);
+
+      return true;
+    }
+
+    function movingAverageData(rows, period) {
+      const result = [];
+      let sum = 0;
+
+      for (let i = 0; i < rows.length; i++) {
+        sum += rows[i].close;
+
+        if (i >= period) {
+          sum -= rows[i - period].close;
+        }
+
+        if (i >= period - 1) {
+          result.push({
+            time: rows[i].time,
+            value: sum / period
+          });
+        }
+      }
+
+      return result;
+    }
+
+    function renderMetrics(rows) {
+      const last = rows[rows.length - 1];
+
+      const previous = rows.length > 1
+        ? rows[rows.length - 2]
+        : null;
+
+      $("latestClose").textContent =
+        formatPrice(last.close);
+
+      $("latestTime").textContent =
+        formatDate(last.timestampText);
+
+      $("candleCount").textContent =
+        rows.length.toLocaleString();
+
+      $("visibleRange").textContent =
+        formatDate(rows[0].timestampText).split(",")[0] +
+        " → " +
+        formatDate(last.timestampText).split(",")[0];
+
+      if (previous && previous.close !== 0) {
+        const change =
+          ((last.close - previous.close) / previous.close) * 100;
+
+        $("latestChange").textContent =
+          (change > 0 ? "+" : "") + change.toFixed(3) + "%";
+
+        $("latestChange").style.color =
+          change > 0
+            ? "var(--green)"
+            : change < 0
+              ? "var(--red)"
+              : "var(--text)";
+
+        $("latestChangeNote").textContent =
+          "Close-to-close historical change";
+      } else {
+        $("latestChange").textContent = "—";
+        $("latestChange").style.color = "var(--text)";
+      }
+    }
+
+    function applyOverlays() {
+      if (!chart || currentCandles.length === 0) {
+        return;
+      }
+
+      const ma20Enabled = $("ma20Toggle").checked;
+      const ma50Enabled = $("ma50Toggle").checked;
+      const volumeEnabled = $("volumeToggle").checked;
+
+      ma20Series.setData(
+        ma20Enabled
+          ? movingAverageData(currentCandles, 20)
+          : []
+      );
+
+      ma50Series.setData(
+        ma50Enabled
+          ? movingAverageData(currentCandles, 50)
+          : []
+      );
+
+      volumeSeries.setData(
+        volumeEnabled
+          ? currentCandles.map((c) => ({
+              time: c.time,
+              value: c.volume,
+              color: c.close >= c.open
+                ? "rgba(53,212,154,.42)"
+                : "rgba(255,97,125,.42)"
+            }))
+          : []
+      );
+    }
+
+    async function loadCatalogue() {
+      setStatus(false, "LOADING DATA CATALOGUE");
+
+      setMessage(
+        "Connecting to the historical storage API…"
+      );
+
+      try {
+        const payload = await apiGet(
+          "/api/storage/datasets"
+        );
+
+        datasets = Array.isArray(payload.datasets)
+          ? payload.datasets
+          : [];
+
+        const symbols = [
+          ...new Set(
+            datasets
+              .map((item) =>
+                String(item.symbol || "").toUpperCase()
+              )
+              .filter(Boolean)
+          )
+        ].sort();
+
+        const symbolSelect = $("symbolSelect");
+
+        symbolSelect.replaceChildren();
+
+        if (!symbols.length) {
+          symbolSelect.add(
+            new Option("No stored datasets", "")
+          );
+
+          $("timeframeSelect").replaceChildren(
+            new Option("—", "")
+          );
+
+          setStatus(true, "API CONNECTED · NO DATA");
+
+          setMessage(
+            "The API is available, but the historical database contains no datasets yet. Import OHLCV candles through the storage API, then reload this page."
+          );
+
+          return;
+        }
+
+        symbols.forEach((symbol) => {
+          symbolSelect.add(
+            new Option(symbol, symbol)
+          );
+        });
+
+        populateTimeframes();
+
+        setStatus(true, "HISTORICAL API CONNECTED");
+
+        setMessage(
+          "Dataset catalogue loaded. Select an instrument and timeframe, then load its stored candles."
+        );
+
+      } catch (error) {
+        setStatus(false, "DATA API UNAVAILABLE");
+
+        setMessage(
+          "Could not load historical datasets: " +
+          error.message +
+          ". Check the backend URL, API availability and CORS configuration.",
+          true
+        );
+      }
+    }
+
+    function populateTimeframes() {
+      const symbol = $("symbolSelect").value;
+
+      const timeframes = datasets
+        .filter((item) =>
+          String(item.symbol).toUpperCase() === symbol
+        )
+        .map((item) =>
+          String(item.timeframe).toUpperCase()
+        );
+
+      const select = $("timeframeSelect");
+      const previous = select.value;
+
+      select.replaceChildren();
+
+      [...new Set(timeframes)]
+        .sort()
+        .forEach((timeframe) => {
+          select.add(
+            new Option(timeframe, timeframe)
+          );
+        });
+
+      if (
+        [...select.options].some(
+          (option) => option.value === previous
+        )
+      ) {
+        select.value = previous;
+      }
+    }
+
+    async function loadCandles() {
+      const symbol = $("symbolSelect").value;
+      const timeframe = $("timeframeSelect").value;
+
+      if (!symbol || !timeframe) {
+        setMessage(
+          "Choose a valid instrument and timeframe from the stored dataset catalogue.",
+          true
+        );
+
+        return;
+      }
+
+      if (activeRequest) {
+        activeRequest.abort();
+      }
+
+      activeRequest = new AbortController();
+
+      const button = $("loadButton");
+
+      button.disabled = true;
+      button.textContent = "LOADING…";
+
+      setMessage(
+        "Retrieving real historical candles from SQLite storage…"
+      );
+
+      try {
+        const limit = Number($("limitSelect").value);
+
+        const query = new URLSearchParams({
+          limit: String(limit)
+        });
+
+        const path =
+          "/api/storage/candles/" +
+          encodeURIComponent(symbol) +
+          "/" +
+          encodeURIComponent(timeframe) +
+          "?" +
+          query.toString();
+
+        const payload = await apiGet(
+          path,
+          activeRequest.signal
+        );
+
+        if (!Array.isArray(payload.candles)) {
+          throw new Error(
+            "The API response did not contain a candles array."
+          );
+        }
+
+        const rows = payload.candles
+          .map((item) => {
+            const time = toChartTime(item.timestamp);
+
+            const open = Number(item.open);
+            const high = Number(item.high);
+            const low = Number(item.low);
+            const close = Number(item.close);
+            const volume = Number(item.volume || 0);
+
+            if (
+              time === null ||
+              ![
+                open,
+                high,
+                low,
+                close,
+                volume
+              ].every(Number.isFinite)
+            ) {
+              return null;
+            }
+
+            return {
+              time,
+              timestampText: item.timestamp,
+              open,
+              high,
+              low,
+              close,
+              volume: Math.max(0, volume)
+            };
+          })
+          .filter(Boolean)
+          .sort((a, b) => a.time - b.time);
+
+        const unique = rows.filter(
+          (row, index) =>
+            index === 0 ||
+            row.time > rows[index - 1].time
+        );
+
+        if (!unique.length) {
+          throw new Error(
+            "No valid historical candles were returned for this dataset."
+          );
+        }
+
+        currentCandles = unique;
+
+        candleSeries.setData(
+          unique.map(
+            ({ time, open, high, low, close }) => ({
+              time,
+              open,
+              high,
+              low,
+              close
+            })
+          )
+        );
+
+        applyOverlays();
+
+        chart.timeScale().fitContent();
+
+        renderMetrics(unique);
+
+        $("chartTitle").textContent =
+          symbol + " · " + timeframe;
+
+        $("chartSubtitle").textContent =
+          unique.length.toLocaleString() +
+          " chronological candles · " +
+          formatDate(unique[0].timestampText) +
+          " to " +
+          formatDate(
+            unique[unique.length - 1].timestampText
+          );
+
+        $("sourceInfo").textContent =
+          "Historical SQLite storage · " +
+          symbol +
+          " / " +
+          timeframe;
+
+        setMessage(
+          "Loaded " +
+          unique.length.toLocaleString() +
+          " actual historical candles. The chart contains no generated or estimated price data."
+        );
+
+        setStatus(true, "HISTORICAL DATA LOADED");
+
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error(
+            "PLAYBOY EA chart load error:",
+            error
+          );
+
+          setMessage(
+            "Could not load chart data: " +
+            error.message,
+            true
+          );
+        }
+
+      } finally {
+        button.disabled = false;
+        button.textContent = "LOAD CHART";
+      }
+    }
+
+    $("symbolSelect").addEventListener(
+      "change",
+      populateTimeframes
+    );
+
+    [
+      "ma20Toggle",
+      "ma50Toggle",
+      "volumeToggle"
+    ].forEach((id) => {
+      $(id).addEventListener(
+        "change",
+        applyOverlays
+      );
+    });
+
+    $("loadButton").addEventListener(
+      "click",
+      loadCandles
+    );
+
+    $("refreshButton").addEventListener(
+      "click",
+      loadCandles
+    );
+
+    $("fitButton").addEventListener(
+      "click",
+      () => {
+        if (chart) {
+          chart.timeScale().fitContent();
+        }
+      }
+    );
+
+    $("backButton").addEventListener(
+      "click",
+      () => {
+        window.location.href = "index.html";
+      }
+    );
+
+    $("apiBase").addEventListener(
+      "change",
+      () => {
+        const value = $("apiBase").value.trim();
+
+        if (value) {
+          try {
+            const parsed = new URL(value);
+
+            if (
+              !["http:", "https:"].includes(parsed.protocol)
+            ) {
+              throw new Error("Invalid URL protocol");
+            }
+
+            localStorage.setItem(
+              API_STORAGE_KEY,
+              value.replace(/\/+$/, "")
+            );
+
+          } catch (error) {
+            setMessage(
+              "Enter a valid HTTP or HTTPS backend URL.",
+              true
+            );
+          }
+
+        } else {
+          localStorage.removeItem(API_STORAGE_KEY);
+        }
+      }
+    );
+
+    $("apiBase").value =
+      localStorage.getItem(API_STORAGE_KEY) || "";
+
+    if (initChart()) {
+      loadCatalogue();
+    }
+  </script>
+
+</body>
+</html>
