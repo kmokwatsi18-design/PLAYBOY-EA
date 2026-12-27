@@ -16,7 +16,6 @@ def make_candles(timeframe="M5", count=70, direction="UP"):
     candles = []
 
     for i in range(count):
-
         if direction == "UP":
             price = 100 + (i * 0.5)
         elif direction == "DOWN":
@@ -24,14 +23,17 @@ def make_candles(timeframe="M5", count=70, direction="UP"):
         else:
             price = 100
 
+        day = 1 + (i // 288)
+        hour = (i // 12) % 24
+        minute = (i % 12) * 5
+
         candles.append(
             Candle(
                 symbol="EURUSD",
                 timeframe=timeframe,
                 timestamp=(
-                    f"2026-01-{1 + (i // 288):02d}"
-                    f"T{(i // 12) % 24:02d}:"
-                    f"{(i % 12) * 5:02d}:00+00:00"
+                    f"2026-01-{day:02d}"
+                    f"T{hour:02d}:{minute:02d}:00+00:00"
                 ),
                 open=price,
                 high=price + 0.3,
@@ -45,9 +47,7 @@ def make_candles(timeframe="M5", count=70, direction="UP"):
 
 
 def test_single_timeframe_analysis():
-    candles = make_candles()
-
-    result = analyse_timeframe(candles)
+    result = analyse_timeframe(make_candles())
 
     assert result["symbol"] == "EURUSD"
     assert result["timeframe"] == "M5"
@@ -61,17 +61,15 @@ def test_single_timeframe_contains_indicators():
 
     indicators = result["indicators"]
 
-    assert "ema_20" in indicators
-    assert "ema_50" in indicators
-    assert "rsi_14" in indicators
-    assert "atr_14" in indicators
-    assert "macd_histogram" in indicators
+    assert indicators["ema_20"] is not None
+    assert indicators["ema_50"] is not None
+    assert indicators["rsi_14"] is not None
+    assert indicators["atr_14"] is not None
+    assert indicators["macd_histogram"] is not None
 
 
 def test_short_history_is_marked_limited():
-    result = analyse_timeframe(
-        make_candles(count=20)
-    )
+    result = analyse_timeframe(make_candles(count=20))
 
     assert result["history_status"] == "LIMITED"
     assert result["trend"] == "INSUFFICIENT_DATA"
@@ -121,9 +119,14 @@ def test_mixed_trends_are_identified():
         "H1": make_candles("H1", direction="UP"),
     }
 
-    result = analyse_multiple_timeframes(market_data)
+    result = analyse_multiple_timeframes(
+        market_data,
+        minimum_agreement=0.70,
+    )
 
     assert result["overall_context"] == "MIXED"
+    assert result["trend_counts"]["BULLISH"] == 2
+    assert result["trend_counts"]["BEARISH"] == 1
 
 
 def test_unsupported_timeframe_is_rejected():
@@ -145,14 +148,14 @@ def test_different_symbols_are_rejected():
         Candle(
             symbol="GBPUSD",
             timeframe="H1",
-            timestamp=c.timestamp,
-            open=c.open,
-            high=c.high,
-            low=c.low,
-            close=c.close,
-            volume=c.volume,
+            timestamp=candle.timestamp,
+            open=candle.open,
+            high=candle.high,
+            low=candle.low,
+            close=candle.close,
+            volume=candle.volume,
         )
-        for c in make_candles("H1")
+        for candle in make_candles("H1")
     ]
 
     with pytest.raises(ValueError, match="same symbol"):
