@@ -1,7 +1,14 @@
 
 """
 PLAYBOY EA - FastAPI Application
-Historical analysis API only.
+Version: 2.1.0
+
+Historical market analysis, persistent historical data storage,
+and offline research API.
+
+No live trading execution.
+No broker connectivity.
+No automatic trade placement.
 """
 
 from __future__ import annotations
@@ -15,16 +22,45 @@ from backend.core.analysis_orchestrator import (
     HistoricalAnalysisConfig,
     run_historical_analysis,
 )
+
 from backend.core.market_data import (
     Candle,
     SUPPORTED_TIMEFRAMES,
     validate_candles,
 )
 
-APP_VERSION = "2.0.0"
+from backend.storage_api import router as storage_router
+
+
+# =========================================================
+# APPLICATION CONFIGURATION
+# =========================================================
+
+APP_NAME = "PLAYBOY EA"
+APP_VERSION = "2.1.0"
+
 MAX_CANDLES_PER_SERIES = 50_000
 MAX_ADDITIONAL_TIMEFRAMES = 8
 MAX_ADDITIONAL_INSTRUMENTS = 25
+
+SUPPORTED_MARKETS = [
+    "XAUUSD",
+    "FOREX_MAJOR",
+    "FOREX_MINOR",
+    "FOREX_EXOTIC",
+]
+
+SUPPORTED_TIMEFRAME_LIST = [
+    "M1",
+    "M5",
+    "M15",
+    "M30",
+    "H1",
+    "H4",
+    "D1",
+    "W1",
+    "MN",
+]
 
 
 # =========================================================
@@ -32,23 +68,59 @@ MAX_ADDITIONAL_INSTRUMENTS = 25
 # =========================================================
 
 class CandleInput(BaseModel):
-    timestamp: str = Field(min_length=1, max_length=64)
-    open: float = Field(gt=0)
-    high: float = Field(gt=0)
-    low: float = Field(gt=0)
-    close: float = Field(gt=0)
-    volume: float = Field(default=0.0, ge=0)
+    timestamp: str = Field(
+        min_length=1,
+        max_length=64,
+    )
+
+    open: float = Field(
+        gt=0,
+        allow_inf_nan=False,
+    )
+
+    high: float = Field(
+        gt=0,
+        allow_inf_nan=False,
+    )
+
+    low: float = Field(
+        gt=0,
+        allow_inf_nan=False,
+    )
+
+    close: float = Field(
+        gt=0,
+        allow_inf_nan=False,
+    )
+
+    volume: float = Field(
+        default=0.0,
+        ge=0,
+        allow_inf_nan=False,
+    )
 
     class Config:
         extra = "forbid"
 
 
 class HistoricalAnalysisRequest(BaseModel):
-    symbol: str = Field(min_length=3, max_length=20)
-    timeframe: str = Field(min_length=2, max_length=3)
+
+    symbol: str = Field(
+        min_length=3,
+        max_length=20,
+    )
+
+    timeframe: str = Field(
+        min_length=2,
+        max_length=3,
+    )
+
     candles: List[CandleInput]
 
-    liquidity_tolerance: float = Field(ge=0)
+    liquidity_tolerance: float = Field(
+        ge=0,
+        allow_inf_nan=False,
+    )
 
     analysis_timezone: str = Field(
         default="America/New_York",
@@ -56,24 +128,53 @@ class HistoricalAnalysisRequest(BaseModel):
         max_length=64,
     )
 
-    left_bars: int = Field(default=2, ge=1, le=20)
-    right_bars: int = Field(default=2, ge=1, le=20)
+    left_bars: int = Field(
+        default=2,
+        ge=1,
+        le=20,
+    )
 
-    minimum_touches: int = Field(default=2, ge=2, le=50)
-    minimum_penetration: float = Field(default=0.0, ge=0)
+    right_bars: int = Field(
+        default=2,
+        ge=1,
+        le=20,
+    )
 
-    minimum_displacement_atr: float = Field(default=0.5, ge=0)
-    minimum_fvg_atr: float = Field(default=0.0, ge=0)
+    minimum_touches: int = Field(
+        default=2,
+        ge=2,
+        le=50,
+    )
+
+    minimum_penetration: float = Field(
+        default=0.0,
+        ge=0,
+        allow_inf_nan=False,
+    )
+
+    minimum_displacement_atr: float = Field(
+        default=0.5,
+        ge=0,
+        allow_inf_nan=False,
+    )
+
+    minimum_fvg_atr: float = Field(
+        default=0.0,
+        ge=0,
+        allow_inf_nan=False,
+    )
 
     fibonacci_confluence_tolerance: float = Field(
         default=0.0,
         ge=0,
+        allow_inf_nan=False,
     )
 
     agreement_threshold: float = Field(
         default=0.60,
         gt=0.50,
         le=1.0,
+        allow_inf_nan=False,
     )
 
     minimum_directional_observations: int = Field(
@@ -101,28 +202,81 @@ class HistoricalAnalysisRequest(BaseModel):
 
 
 # =========================================================
-# APPLICATION
+# APPLICATION INITIALISATION
 # =========================================================
 
 app = FastAPI(
-    title="PLAYBOY EA",
+    title=APP_NAME,
     description=(
-        "Historical market analysis and offline research API. "
+        "Historical market analysis, persistent data storage, "
+        "and offline research API. "
         "No live execution or broker connection."
     ),
     version=APP_VERSION,
+    docs_url="/docs",
+    redoc_url="/redoc",
 )
 
+# Register persistent SQLite historical-data endpoints.
+app.include_router(storage_router)
+
 
 # =========================================================
-# DATA CONVERSION
+# DATA CONVERSION AND VALIDATION
 # =========================================================
+
+def _normalise_symbol(symbol: str) -> str:
+
+    if not isinstance(symbol, str):
+        raise ValueError("Symbol must be text.")
+
+    value = symbol.strip().upper()
+
+    if not value:
+        raise ValueError("Symbol cannot be empty.")
+
+    if len(value) > 20:
+        raise ValueError("Symbol is too long.")
+
+    return value
+
+
+def _normalise_timeframe(timeframe: str) -> str:
+
+    if not isinstance(timeframe, str):
+        raise ValueError("Timeframe must be text.")
+
+    value = timeframe.strip().upper()
+
+    if value not in SUPPORTED_TIMEFRAMES:
+        raise ValueError(
+            f"Unsupported timeframe: {timeframe}."
+        )
+
+    return value
+
 
 def _convert_candles(
     symbol: str,
     timeframe: str,
     rows: List[CandleInput],
 ) -> List[Candle]:
+    """
+    Convert validated API candle records into engine Candle objects.
+
+    The underlying market-data validator enforces:
+    - One symbol and timeframe per series.
+    - Valid OHLC relationships.
+    - Finite positive prices.
+    - Non-negative finite volume.
+    - Timezone-aware timestamps.
+    - Strict chronological ordering.
+    """
+
+    if not rows:
+        raise ValueError(
+            f"{symbol} {timeframe} contains no candles."
+        )
 
     if len(rows) < 2:
         raise ValueError(
@@ -154,6 +308,10 @@ def _convert_candles(
     return candles
 
 
+# =========================================================
+# MULTI-TIMEFRAME DATA CONVERSION
+# =========================================================
+
 def _convert_timeframe_data(
     symbol: str,
     timeframe_data: Optional[
@@ -178,12 +336,9 @@ def _convert_timeframe_data(
                 "Timeframe keys must be strings."
             )
 
-        timeframe = raw_timeframe.strip().upper()
-
-        if timeframe not in SUPPORTED_TIMEFRAMES:
-            raise ValueError(
-                f"Unsupported timeframe: {raw_timeframe}."
-            )
+        timeframe = _normalise_timeframe(
+            raw_timeframe
+        )
 
         if timeframe in converted:
             raise ValueError(
@@ -198,6 +353,10 @@ def _convert_timeframe_data(
 
     return converted
 
+
+# =========================================================
+# ADDITIONAL MARKET DATA CONVERSION
+# =========================================================
 
 def _convert_additional_market_data(
     primary_symbol: str,
@@ -224,12 +383,7 @@ def _convert_additional_market_data(
 
     for raw_symbol, rows in market_data.items():
 
-        if not isinstance(raw_symbol, str) or not raw_symbol.strip():
-            raise ValueError(
-                "Instrument keys must be non-empty symbols."
-            )
-
-        symbol = raw_symbol.strip().upper()
+        symbol = _normalise_symbol(raw_symbol)
 
         if symbol == primary_symbol:
             raise ValueError(
@@ -259,27 +413,18 @@ def _convert_additional_market_data(
 def home():
 
     return {
-        "system": "PLAYBOY EA",
+        "system": APP_NAME,
         "status": "API_AVAILABLE",
         "version": APP_VERSION,
-        "mode": "HISTORICAL ANALYSIS ONLY",
-        "markets": [
-            "XAUUSD",
-            "FOREX",
-        ],
-        "intelligence": "HYBRID DETERMINISTIC ANALYSIS",
+        "mode": "HISTORICAL_ANALYSIS_ONLY",
+        "markets": SUPPORTED_MARKETS,
+        "intelligence": (
+            "HYBRID DETERMINISTIC ANALYSIS"
+        ),
+        "storage": "SQLITE_HISTORICAL_STORAGE",
         "live_execution": False,
-        "timeframes": [
-            "M1",
-            "M5",
-            "M15",
-            "M30",
-            "H1",
-            "H4",
-            "D1",
-            "W1",
-            "MN",
-        ],
+        "broker_connection": False,
+        "timeframes": SUPPORTED_TIMEFRAME_LIST,
     }
 
 
@@ -288,8 +433,10 @@ def health():
 
     return {
         "status": "HEALTHY",
-        "application": "PLAYBOY EA",
+        "application": APP_NAME,
         "version": APP_VERSION,
+        "api_available": True,
+        "live_execution": False,
     }
 
 
@@ -297,16 +444,32 @@ def health():
 def system_status():
 
     return {
-        "engine": "PLAYBOY EA",
+        "engine": APP_NAME,
+        "version": APP_VERSION,
         "status": "API_AVAILABLE",
-        "analysis_engine": "INTEGRATED_NOT_FULLY_VALIDATED",
-        "simulation_engine": "HISTORICAL_MODULES_AVAILABLE",
+
+        "analysis_engine": (
+            "INTEGRATED_NOT_FULLY_VALIDATED"
+        ),
+
+        "simulation_engine": (
+            "HISTORICAL_MODULES_AVAILABLE"
+        ),
+
+        "historical_storage": (
+            "SQLITE_ROUTER_REGISTERED"
+        ),
+
         "market_data_source": (
             "CLIENT_SUPPLIED_HISTORICAL_CANDLES"
         ),
+
         "live_execution": False,
         "broker_connection": False,
-        "full_validation": "PENDING_FINAL_TESTING_PHASE",
+
+        "full_validation": (
+            "PENDING_FINAL_TESTING_PHASE"
+        ),
     }
 
 
@@ -314,27 +477,18 @@ def system_status():
 def markets():
 
     return {
-        "supported_markets": [
-            "XAUUSD",
-            "FOREX_MAJOR",
-            "FOREX_MINOR",
-            "FOREX_EXOTIC",
-        ],
-        "supported_timeframes": [
-            "M1",
-            "M5",
-            "M15",
-            "M30",
-            "H1",
-            "H4",
-            "D1",
-            "W1",
-            "MN",
-        ],
-        "data_status": (
-            "HISTORICAL DATA MUST BE SUPPLIED BY CLIENT"
+        "supported_markets": SUPPORTED_MARKETS,
+
+        "supported_timeframes": (
+            SUPPORTED_TIMEFRAME_LIST
         ),
+
+        "data_status": (
+            "HISTORICAL_DATA_MUST_BE_SUPPLIED_BY_CLIENT"
+        ),
+
         "live_market_feed": False,
+        "live_execution": False,
     }
 
 
@@ -376,6 +530,14 @@ def analysis_capabilities():
             MAX_CANDLES_PER_SERIES
         ),
 
+        "additional_timeframes_limit": (
+            MAX_ADDITIONAL_TIMEFRAMES
+        ),
+
+        "additional_instruments_limit": (
+            MAX_ADDITIONAL_INSTRUMENTS
+        ),
+
         "live_execution": False,
         "trade_instructions": False,
 
@@ -386,7 +548,7 @@ def analysis_capabilities():
 
 
 # =========================================================
-# MAIN HISTORICAL ANALYSIS ENDPOINT
+# HISTORICAL ANALYSIS ENDPOINT
 # =========================================================
 
 @app.post("/api/analysis/historical")
@@ -394,33 +556,39 @@ def historical_analysis(
     request: HistoricalAnalysisRequest,
 ):
     """
-    Analyse historical candle data.
+    Run the historical analysis orchestration pipeline.
 
-    This endpoint returns descriptive historical observations.
-    It does not create trade instructions or execute transactions.
+    Returns descriptive observations about supplied historical
+    candle data.
+
+    This endpoint does not produce live trade instructions,
+    connect to brokers, or execute transactions.
     """
 
     try:
 
-        symbol = request.symbol.strip().upper()
-        timeframe = request.timeframe.strip().upper()
+        symbol = _normalise_symbol(
+            request.symbol
+        )
 
-        if timeframe not in SUPPORTED_TIMEFRAMES:
-            raise ValueError(
-                f"Unsupported timeframe: {request.timeframe}."
-            )
+        timeframe = _normalise_timeframe(
+            request.timeframe
+        )
 
+        # Primary historical dataset.
         primary_candles = _convert_candles(
             symbol=symbol,
             timeframe=timeframe,
             rows=request.candles,
         )
 
+        # Additional timeframes for the same instrument.
         timeframe_data = _convert_timeframe_data(
             symbol=symbol,
             timeframe_data=request.timeframe_data,
         )
 
+        # Other instruments for historical correlation.
         additional_market_data = (
             _convert_additional_market_data(
                 primary_symbol=symbol,
@@ -429,27 +597,51 @@ def historical_analysis(
             )
         )
 
+        # Configure the analysis engines.
         config = HistoricalAnalysisConfig(
-            liquidity_tolerance=request.liquidity_tolerance,
-            analysis_timezone=request.analysis_timezone,
+            liquidity_tolerance=(
+                request.liquidity_tolerance
+            ),
+
+            analysis_timezone=(
+                request.analysis_timezone
+            ),
+
             left_bars=request.left_bars,
             right_bars=request.right_bars,
-            minimum_touches=request.minimum_touches,
-            minimum_penetration=request.minimum_penetration,
+
+            minimum_touches=(
+                request.minimum_touches
+            ),
+
+            minimum_penetration=(
+                request.minimum_penetration
+            ),
+
             minimum_displacement_atr=(
                 request.minimum_displacement_atr
             ),
-            minimum_fvg_atr=request.minimum_fvg_atr,
+
+            minimum_fvg_atr=(
+                request.minimum_fvg_atr
+            ),
+
             fibonacci_confluence_tolerance=(
                 request.fibonacci_confluence_tolerance
             ),
-            agreement_threshold=request.agreement_threshold,
+
+            agreement_threshold=(
+                request.agreement_threshold
+            ),
+
             minimum_directional_observations=(
                 request.minimum_directional_observations
             ),
+
             event_limit=request.event_limit,
         )
 
+        # Execute the descriptive historical analysis.
         report = run_historical_analysis(
             candles=primary_candles,
             config=config,
@@ -465,3 +657,49 @@ def historical_analysis(
             status_code=422,
             detail=str(exc),
         ) from exc
+
+
+# =========================================================
+# API INFORMATION
+# =========================================================
+
+@app.get("/api")
+def api_information():
+
+    return {
+        "application": APP_NAME,
+        "version": APP_VERSION,
+
+        "available_api_groups": [
+            "system",
+            "markets",
+            "analysis",
+            "storage",
+        ],
+
+        "documentation": "/docs",
+
+        "historical_analysis_endpoint": (
+            "/api/analysis/historical"
+        ),
+
+        "storage_endpoints": {
+            "health": "/api/storage/health",
+            "import_candles": (
+                "POST /api/storage/candles"
+            ),
+            "list_datasets": (
+                "GET /api/storage/datasets"
+            ),
+            "dataset_summary": (
+                "GET /api/storage/datasets/{symbol}/{timeframe}"
+            ),
+            "fetch_candles": (
+                "GET /api/storage/candles/{symbol}/{timeframe}"
+            ),
+        },
+
+        "live_execution": False,
+        "broker_connection": False,
+        "scope": "HISTORICAL_RESEARCH_AND_OFFLINE_SIMULATION",
+    }
