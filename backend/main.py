@@ -1,9 +1,10 @@
 """
 PLAYBOY EA - FastAPI Application
-Version: 2.3.0
+Version: 2.4.0
 
 Historical market analysis, persistent historical data storage,
-offline paper execution, and historical performance analytics.
+offline paper execution, historical performance analytics,
+and historical robustness analysis.
 
 No live trading execution.
 No broker connectivity.
@@ -31,6 +32,7 @@ from backend.core.market_data import (
 from backend.storage_api import router as storage_router
 from backend.paper_api import router as paper_router
 from backend.analytics_api import router as analytics_router
+from backend.robustness_api import router as robustness_router
 
 
 # ============================================================
@@ -38,7 +40,7 @@ from backend.analytics_api import router as analytics_router
 # ============================================================
 
 APP_NAME = "PLAYBOY EA"
-APP_VERSION = "2.3.0"
+APP_VERSION = "2.4.0"
 
 MAX_CANDLES_PER_SERIES = 50_000
 MAX_ADDITIONAL_TIMEFRAMES = 8
@@ -211,23 +213,32 @@ app = FastAPI(
     title=APP_NAME,
     description=(
         "Historical market analysis, persistent historical "
-        "data storage, offline paper execution, and historical "
-        "performance analytics. "
-        "No live broker connectivity or real-money execution."
+        "data storage, offline paper execution, historical "
+        "performance analytics, and historical robustness "
+        "analysis. No live broker connectivity or real-money "
+        "execution."
     ),
     version=APP_VERSION,
     docs_url="/docs",
     redoc_url="/redoc",
 )
 
-# Register persistent historical storage.
+
+# ============================================================
+# ROUTER REGISTRATION
+# ============================================================
+
+# Persistent historical market data.
 app.include_router(storage_router)
 
-# Register historical paper execution.
+# Historical paper simulation.
 app.include_router(paper_router)
 
-# Register historical performance analytics.
+# Historical performance analytics.
 app.include_router(analytics_router)
+
+# Monte Carlo and walk-forward robustness analysis.
+app.include_router(robustness_router)
 
 
 # ============================================================
@@ -427,7 +438,8 @@ def home():
         "version": APP_VERSION,
 
         "mode": (
-            "HISTORICAL_ANALYSIS_PAPER_SIMULATION_AND_ANALYTICS"
+            "HISTORICAL_ANALYSIS_PAPER_SIMULATION_ANALYTICS"
+            "_AND_ROBUSTNESS"
         ),
 
         "markets": SUPPORTED_MARKETS,
@@ -440,6 +452,7 @@ def home():
 
         "paper_execution": True,
         "performance_analytics": True,
+        "robustness_analysis": True,
 
         "live_market_feed": False,
         "live_execution": False,
@@ -461,6 +474,7 @@ def health():
         "historical_analysis": True,
         "paper_execution_api": True,
         "performance_analytics_api": True,
+        "robustness_api": True,
 
         "live_execution": False,
         "broker_connection": False,
@@ -492,6 +506,10 @@ def system_status():
         ),
 
         "performance_analytics_api": (
+            "ROUTER_REGISTERED_NOT_FULLY_VALIDATED"
+        ),
+
+        "robustness_api": (
             "ROUTER_REGISTERED_NOT_FULLY_VALIDATED"
         ),
 
@@ -713,6 +731,7 @@ def api_information():
             "storage",
             "paper_execution",
             "performance_analytics",
+            "robustness_analysis",
         ],
 
         "documentation": "/docs",
@@ -750,6 +769,20 @@ def api_information():
 
             "compare_runs": (
                 "GET /api/paper/analytics/compare"
+            ),
+        },
+
+        "robustness_endpoints": {
+            "capabilities": (
+                "GET /api/robustness/capabilities"
+            ),
+
+            "monte_carlo": (
+                "POST /api/robustness/monte-carlo/{run_id}"
+            ),
+
+            "walk_forward": (
+                "POST /api/robustness/walk-forward"
             ),
         },
 
