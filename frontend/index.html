@@ -1,1232 +1,2334 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#070b16">
-<title>PLAYBOY EA — Intelligence Terminal</title>
-
-<style>
-:root {
-  --bg:#070b16;
-  --bg2:#0a1020;
-  --panel:#0d1629;
-  --panel2:#111e35;
-  --blue:#2685ff;
-  --cyan:#35d5ff;
-  --blue2:#1455c8;
-  --text:#edf4ff;
-  --muted:#8394b2;
-  --border:rgba(120,160,220,.14);
-  --green:#35d49a;
-  --red:#ff5573;
-  --shadow:0 18px 55px rgba(0,0,0,.28);
-}
-
-*{box-sizing:border-box}
-
-body{
-  margin:0;
-  background:
-    radial-gradient(ellipse at 70% -10%,rgba(30,105,255,.15),transparent 38%),
-    radial-gradient(ellipse at 0% 50%,rgba(20,65,150,.09),transparent 40%),
-    var(--bg);
-  color:var(--text);
-  font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;
-  min-height:100vh;
-}
-
-button,input{font:inherit}
-button{cursor:pointer}
-a{color:inherit;text-decoration:none}
-
-.layout{
-  min-height:100vh;
-  display:grid;
-  grid-template-columns:250px minmax(0,1fr);
-}
-
-/* SIDEBAR */
-
-.sidebar{
-  position:sticky;
-  top:0;
-  height:100vh;
-  padding:24px 17px;
-  background:rgba(7,12,25,.94);
-  border-right:1px solid var(--border);
-  display:flex;
-  flex-direction:column;
-  z-index:5;
-  backdrop-filter:blur(20px);
-}
-
-.brand{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:4px 8px 30px;
-}
-
-.brand-icon{
-  width:43px;
-  height:43px;
-  border-radius:13px;
-  display:grid;
-  place-items:center;
-  font-size:21px;
-  font-weight:950;
-  color:white;
-  background:linear-gradient(140deg,#43b6ff,#1554d9);
-  box-shadow:0 0 28px rgba(38,133,255,.35);
-}
-
-.brand-title{
-  font-size:14px;
-  font-weight:950;
-  letter-spacing:1.4px;
-}
-
-.brand-caption{
-  color:var(--muted);
-  font-size:9px;
-  letter-spacing:2px;
-  margin-top:5px;
-}
-
-.section-label{
-  color:#61718f;
-  font-size:9px;
-  font-weight:900;
-  letter-spacing:2px;
-  padding:17px 11px 9px;
-}
-
-.nav{
-  display:grid;
-  gap:5px;
-}
-
-.nav-btn{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:12px 13px;
-  width:100%;
-  border:1px solid transparent;
-  border-radius:9px;
-  background:transparent;
-  color:#91a2c0;
-  font-size:12px;
-  text-align:left;
-  transition:.2s;
-}
-
-.nav-btn:hover{
-  color:white;
-  background:rgba(38,133,255,.08);
-}
-
-.nav-btn.active{
-  color:white;
-  background:linear-gradient(100deg,rgba(38,133,255,.2),rgba(38,133,255,.04));
-  border-color:rgba(38,133,255,.23);
-  box-shadow:inset 3px 0 var(--blue);
-}
-
-.nav-icon{
-  width:20px;
-  text-align:center;
-  color:var(--cyan);
-  font-size:15px;
-}
-
-.sidebar-bottom{
-  margin-top:auto;
-  border:1px solid var(--border);
-  border-radius:12px;
-  padding:15px;
-  background:linear-gradient(145deg,rgba(38,133,255,.11),rgba(13,22,41,.65));
-}
-
-.mode-dot{
-  display:inline-block;
-  width:7px;
-  height:7px;
-  background:var(--green);
-  border-radius:50%;
-  box-shadow:0 0 10px var(--green);
-  margin-right:7px;
-}
-
-.mode-title{
-  font-size:9px;
-  letter-spacing:1.3px;
-  font-weight:900;
-}
-
-.mode-copy{
-  color:var(--muted);
-  font-size:10px;
-  line-height:1.7;
-  margin-top:9px;
-}
-
-/* MAIN */
-
-.main{min-width:0}
-
-.topbar{
-  height:76px;
-  padding:0 30px;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:15px;
-  border-bottom:1px solid var(--border);
-  background:rgba(7,11,22,.7);
-  backdrop-filter:blur(18px);
-  position:sticky;
-  top:0;
-  z-index:4;
-}
-
-.breadcrumb{
-  color:var(--muted);
-  font-size:10px;
-  letter-spacing:1.7px;
-  font-weight:800;
-}
-
-.top-actions{
-  display:flex;
-  align-items:center;
-  gap:15px;
-}
-
-.connection{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  font-size:10px;
-  color:var(--muted);
-}
-
-.dot{
-  width:7px;
-  height:7px;
-  border-radius:50%;
-  background:#68758e;
-}
-
-.dot.online{
-  background:var(--green);
-  box-shadow:0 0 10px var(--green);
-}
-
-.dot.offline{
-  background:var(--red);
-}
-
-.button-primary{
-  border:0;
-  color:white;
-  background:linear-gradient(120deg,#258dff,#1554d9);
-  padding:11px 16px;
-  border-radius:8px;
-  font-size:10px;
-  font-weight:900;
-  letter-spacing:.7px;
-  box-shadow:0 5px 20px rgba(38,133,255,.23);
-  transition:.2s;
-}
-
-.button-primary:hover{
-  transform:translateY(-2px);
-  box-shadow:0 8px 26px rgba(38,133,255,.4);
-}
-
-.button-primary:disabled{opacity:.6}
-
-.content{
-  max-width:1550px;
-  margin:auto;
-  padding:29px;
-}
-
-.page{display:none}
-.page.active{display:block;animation:appear .3s ease}
-
-@keyframes appear{
-  from{opacity:0;transform:translateY(7px)}
-  to{opacity:1;transform:translateY(0)}
-}
-
-/* HERO */
-
-.hero{
-  position:relative;
-  overflow:hidden;
-  border:1px solid rgba(66,142,255,.24);
-  border-radius:17px;
-  padding:35px;
-  min-height:220px;
-  background:
-    radial-gradient(circle at 85% 30%,rgba(40,133,255,.28),transparent 29%),
-    linear-gradient(115deg,#101e39,#0b1428 60%,#10244a);
-  box-shadow:var(--shadow);
-}
-
-.hero:after{
-  content:"P";
-  position:absolute;
-  right:7%;
-  top:-75px;
-  font-size:280px;
-  line-height:1;
-  font-weight:1000;
-  color:rgba(91,160,255,.055);
-  pointer-events:none;
-}
-
-.hero-content{position:relative;z-index:1}
-
-.eyebrow{
-  color:var(--cyan);
-  font-size:9px;
-  font-weight:950;
-  letter-spacing:2.5px;
-}
-
-.hero h1{
-  margin:15px 0 10px;
-  font-size:clamp(27px,4vw,43px);
-  line-height:1.1;
-  letter-spacing:-1.5px;
-  max-width:650px;
-}
-
-.gradient-text{
-  background:linear-gradient(90deg,#fff,#54b5ff,#3a85ff);
-  -webkit-background-clip:text;
-  background-clip:text;
-  color:transparent;
-}
-
-.hero p{
-  color:#9fb1d1;
-  font-size:12px;
-  line-height:1.8;
-  max-width:550px;
-}
-
-/* SECTION HEADERS */
-
-.section-head{
-  display:flex;
-  justify-content:space-between;
-  align-items:end;
-  gap:15px;
-  margin:30px 0 16px;
-}
-
-.section-head h2{
-  font-size:15px;
-  margin:0;
-  letter-spacing:-.3px;
-}
-
-.section-head p{
-  color:var(--muted);
-  font-size:10px;
-  margin:6px 0 0;
-}
-
-/* METRICS */
-
-.metrics{
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:14px;
-  margin-top:19px;
-}
-
-.metric{
-  position:relative;
-  overflow:hidden;
-  padding:19px;
-  border:1px solid var(--border);
-  border-radius:12px;
-  background:linear-gradient(145deg,rgba(17,30,53,.96),rgba(10,17,32,.96));
-  box-shadow:var(--shadow);
-  transition:.2s;
-}
-
-.metric:hover{
-  border-color:rgba(57,143,255,.45);
-  transform:translateY(-3px);
-}
-
-.metric:after{
-  content:"";
-  position:absolute;
-  width:90px;
-  height:90px;
-  right:-35px;
-  top:-40px;
-  border-radius:50%;
-  background:rgba(38,133,255,.12);
-  filter:blur(5px);
-}
-
-.metric-label{
-  color:var(--muted);
-  font-size:9px;
-  letter-spacing:1.3px;
-  font-weight:900;
-  text-transform:uppercase;
-}
-
-.metric-value{
-  font-size:27px;
-  font-weight:950;
-  margin-top:15px;
-  letter-spacing:-1px;
-  overflow-wrap:anywhere;
-}
-
-.metric-note{
-  color:#7184a4;
-  font-size:9px;
-  margin-top:7px;
-}
-
-/* PANELS */
-
-.grid-two{
-  display:grid;
-  grid-template-columns:minmax(0,1.3fr) minmax(260px,.8fr);
-  gap:15px;
-  margin-top:16px;
-}
-
-.panel{
-  min-width:0;
-  border:1px solid var(--border);
-  border-radius:13px;
-  background:linear-gradient(145deg,rgba(15,26,46,.96),rgba(9,16,30,.96));
-  padding:20px;
-  box-shadow:var(--shadow);
-  margin-bottom:15px;
-}
-
-.panel-head{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  margin-bottom:17px;
-}
-
-.panel-head h3{
-  font-size:12px;
-  margin:0;
-  letter-spacing:.4px;
-}
-
-.panel-tag{
-  color:var(--cyan);
-  font-size:8px;
-  font-weight:950;
-  letter-spacing:1.4px;
-}
-
-/* ENGINE ROWS */
-
-.engine-list{display:grid;gap:9px}
-
-.engine-row{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  padding:13px;
-  background:rgba(255,255,255,.025);
-  border:1px solid rgba(255,255,255,.045);
-  border-radius:8px;
-}
-
-.engine-name{
-  font-size:11px;
-  font-weight:800;
-}
-
-.engine-detail{
-  color:var(--muted);
-  font-size:9px;
-  margin-top:5px;
-  line-height:1.5;
-}
-
-.pill{
-  padding:6px 9px;
-  border-radius:20px;
-  font-size:8px;
-  font-weight:950;
-  white-space:nowrap;
-  background:#202a3b;
-  color:#9aacc8;
-}
-
-.pill.good{
-  color:var(--green);
-  background:rgba(53,212,154,.1);
-}
-
-.pill.bad{
-  color:var(--red);
-  background:rgba(255,85,115,.1);
-}
-
-/* TABLE */
-
-.table-wrap{overflow-x:auto}
-
-table{
-  width:100%;
-  min-width:500px;
-  border-collapse:collapse;
-}
-
-th{
-  color:#7184a4;
-  font-size:8px;
-  font-weight:900;
-  letter-spacing:1.2px;
-  text-align:left;
-  padding:12px;
-  border-bottom:1px solid var(--border);
-}
-
-td{
-  padding:13px 12px;
-  font-size:10px;
-  color:#c4d1e7;
-  border-bottom:1px solid rgba(255,255,255,.045);
-}
-
-tbody tr:hover{background:rgba(38,133,255,.045)}
-
-.empty{
-  text-align:center;
-  padding:25px;
-  color:var(--muted);
-  font-size:10px;
-}
-
-/* CHART PLACEHOLDER */
-
-.chart-stage{
-  min-height:170px;
-  display:grid;
-  place-items:center;
-  border-radius:9px;
-  border:1px dashed rgba(80,140,220,.22);
-  background:
-    linear-gradient(rgba(38,133,255,.035) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(38,133,255,.035) 1px,transparent 1px);
-  background-size:30px 30px;
-  color:var(--muted);
-  text-align:center;
-  padding:20px;
-  font-size:11px;
-  line-height:1.7;
-}
-
-/* ROUTES */
-
-.route-list{display:grid;gap:9px}
-
-.route-row{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  padding:13px;
-  border-radius:8px;
-  background:rgba(255,255,255,.025);
-  border:1px solid rgba(255,255,255,.045);
-}
-
-.route-name{font-size:10px}
-.route-path{font-size:9px;color:var(--muted);margin-top:5px}
-
-.method{
-  color:var(--cyan);
-  font-size:8px;
-  font-weight:950;
-  letter-spacing:1px;
-}
-
-/* SETTINGS */
-
-.input{
-  width:100%;
-  padding:13px;
-  color:white;
-  background:#080e1b;
-  border:1px solid var(--border);
-  border-radius:8px;
-  outline:none;
-  font-size:11px;
-}
-
-.input:focus{border-color:var(--blue)}
-
-.config-row{
-  display:flex;
-  gap:10px;
-  margin-top:12px;
-}
-
-.help{
-  color:var(--muted);
-  font-size:10px;
-  line-height:1.8;
-  margin-top:12px;
-}
-
-/* FOOTER */
-
-.footer{
-  border-top:1px solid var(--border);
-  padding:20px 0;
-  margin-top:30px;
-  color:#667894;
-  font-size:9px;
-  line-height:1.8;
-}
-
-/* RESPONSIVE */
-
-@media(max-width:1050px){
-  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .grid-two{grid-template-columns:1fr}
-}
-
-@media(max-width:720px){
-  .layout{grid-template-columns:1fr}
-  .sidebar{
-    position:relative;
-    height:auto;
-    padding:12px;
-    border-right:0;
-    border-bottom:1px solid var(--border);
-  }
-  .brand{padding:3px 5px 12px}
-  .nav{
-    display:flex;
-    overflow-x:auto;
-    gap:5px;
-  }
-  .section-label,.sidebar-bottom{display:none}
-  .nav-btn{width:auto;min-width:max-content;padding:10px;font-size:10px}
-  .topbar{height:auto;min-height:65px;padding:13px 15px}
-  .content{padding:16px}
-  .hero{padding:23px;min-height:190px}
-  .hero:after{font-size:170px;right:0}
-}
-
-@media(max-width:390px){
-  .metrics{grid-template-columns:1fr}
-  .config-row{flex-direction:column}
-  .top-actions{gap:8px}
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b16">
+  <meta name="description" content="PLAYBOY EA historical market intelligence and offline research terminal.">
+  <title>PLAYBOY EA — Intelligence Terminal</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #070b16;
+      --bg-soft: #0a1120;
+      --panel: #0d172b;
+      --panel-strong: #111f38;
+      --blue: #2685ff;
+      --blue-dark: #1455c8;
+      --cyan: #35d5ff;
+      --text: #edf4ff;
+      --muted: #8496b5;
+      --border: rgba(133,169,225,.14);
+      --green: #35d49a;
+      --red: #ff617d;
+      --purple: #a58bff;
+      --shadow: 0 18px 55px rgba(0,0,0,.28);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 72% -10%, rgba(38,133,255,.17), transparent 38%),
+        radial-gradient(ellipse at 0% 45%, rgba(20,65,150,.08), transparent 40%),
+        var(--bg);
+      font-family: "DM Sans", system-ui, sans-serif;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button,
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .layout {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 255px minmax(0,1fr);
+    }
+
+    /* SIDEBAR */
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 23px 17px;
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      background: rgba(7,12,25,.94);
+      border-right: 1px solid var(--border);
+      backdrop-filter: blur(20px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 8px 25px;
+    }
+
+    .brand-icon {
+      width: 45px;
+      height: 45px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      color: #fff;
+      font-size: 22px;
+      font-weight: 950;
+      background: linear-gradient(140deg,#43b6ff,#1554d9);
+      box-shadow: 0 0 28px rgba(38,133,255,.35);
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 950;
+      letter-spacing: 1.4px;
+    }
+
+    .brand-caption {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 8px;
+      letter-spacing: 1.8px;
+    }
+
+    .section-label {
+      padding: 15px 11px 9px;
+      color: #61718f;
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: 1.8px;
+    }
+
+    .nav {
+      display: grid;
+      gap: 5px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      min-height: 42px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: #91a2c0;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: left;
+      transition: .2s ease;
+    }
+
+    a.nav-btn {
+      display: flex;
+    }
+
+    .nav-btn:hover {
+      color: #fff;
+      background: rgba(38,133,255,.09);
+      border-color: rgba(38,133,255,.12);
+    }
+
+    .nav-btn.active {
+      color: #fff;
+      background: linear-gradient(100deg,rgba(38,133,255,.2),rgba(38,133,255,.04));
+      border-color: rgba(38,133,255,.23);
+      box-shadow: inset 3px 0 var(--blue);
+    }
+
+    .nav-icon {
+      width: 20px;
+      flex-shrink: 0;
+      color: var(--cyan);
+      font-size: 15px;
+      text-align: center;
+    }
+
+    .nav-divider {
+      height: 1px;
+      margin: 13px 5px 5px;
+      background: var(--border);
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      padding: 15px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: linear-gradient(145deg,rgba(38,133,255,.11),rgba(13,22,41,.65));
+    }
+
+    .mode-title {
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 1.2px;
+    }
+
+    .mode-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+
+    .mode-copy {
+      margin-top: 9px;
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 1.8;
+    }
+
+    /* MAIN */
+
+    .main {
+      min-width: 0;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 8;
+      min-height: 72px;
+      padding: 12px 29px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(7,11,22,.78);
+      backdrop-filter: blur(18px);
+    }
+
+    .breadcrumb {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+    }
+
+    .breadcrumb span {
+      color: var(--blue);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      flex-wrap: wrap;
+    }
+
+    .connection {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .6px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #68758e;
+    }
+
+    .dot.online {
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+
+    .dot.offline {
+      background: var(--red);
+      box-shadow: 0 0 10px rgba(255,97,125,.5);
+    }
+
+    .button-primary,
+    .button-secondary {
+      min-height: 38px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: .6px;
+      transition: .2s ease;
+    }
+
+    .button-primary {
+      border: 0;
+      color: white;
+      background: linear-gradient(120deg,#258dff,#1554d9);
+      box-shadow: 0 5px 20px rgba(38,133,255,.23);
+    }
+
+    .button-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 26px rgba(38,133,255,.35);
+    }
+
+    .button-secondary {
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: #13223c;
+    }
+
+    .button-secondary:hover {
+      border-color: rgba(53,213,255,.45);
+      background: #172b4c;
+    }
+
+    button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .content {
+      width: 100%;
+      max-width: 1580px;
+      margin: auto;
+      padding: 27px;
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+      animation: appear .25s ease;
+    }
+
+    @keyframes appear {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* HERO */
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      min-height: 225px;
+      padding: 34px;
+      border: 1px solid rgba(66,142,255,.25);
+      border-radius: 17px;
+      background:
+        radial-gradient(circle at 85% 30%,rgba(40,133,255,.28),transparent 29%),
+        linear-gradient(115deg,#101e39,#0b1428 60%,#10244a);
+      box-shadow: var(--shadow);
+    }
+
+    .hero::after {
+      content: "P";
+      position: absolute;
+      top: -75px;
+      right: 7%;
+      color: rgba(91,160,255,.055);
+      font-size: 280px;
+      line-height: 1;
+      font-weight: 1000;
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      max-width: 750px;
+    }
+
+    .eyebrow {
+      color: var(--cyan);
+      font-size: 8px;
+      font-weight: 950;
+      letter-spacing: 2.5px;
+    }
+
+    .hero h1 {
+      margin: 15px 0 10px;
+      font-size: clamp(28px,4vw,43px);
+      line-height: 1.1;
+      letter-spacing: -1.5px;
+    }
+
+    .gradient-text {
+      color: transparent;
+      background: linear-gradient(90deg,#fff,#54b5ff,#3a85ff);
+      background-clip: text;
+      -webkit-background-clip: text;
+    }
+
+    .hero p {
+      max-width: 570px;
+      color: #9fb1d1;
+      font-size: 11px;
+      line-height: 1.9;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    /* HEADERS AND METRICS */
+
+    .section-head {
+      margin: 29px 0 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 13px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 14px;
+      letter-spacing: -.3px;
+    }
+
+    .section-head p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 1.6;
+    }
+
+    .panel-tag {
+      color: var(--cyan);
+      font-size: 8px;
+      font-weight: 950;
+      letter-spacing: 1.3px;
+      white-space: nowrap;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4,minmax(0,1fr));
+      gap: 13px;
+      margin-top: 17px;
+    }
+
+    .metric {
+      position: relative;
+      overflow: hidden;
+      min-width: 0;
+      padding: 18px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: linear-gradient(145deg,rgba(17,30,53,.96),rgba(10,17,32,.96));
+      box-shadow: var(--shadow);
+      transition: .2s ease;
+    }
+
+    .metric:hover {
+      transform: translateY(-3px);
+      border-color: rgba(57,143,255,.4);
+    }
+
+    .metric::after {
+      content: "";
+      position: absolute;
+      top: -40px;
+      right: -35px;
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: rgba(38,133,255,.12);
+      filter: blur(5px);
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    .metric-value {
+      margin-top: 13px;
+      font-size: 25px;
+      font-weight: 950;
+      letter-spacing: -1px;
+      overflow-wrap: anywhere;
+    }
+
+    .metric-note {
+      margin-top: 6px;
+      color: #7184a4;
+      font-size: 8px;
+      line-height: 1.5;
+    }
+
+    /* PANELS */
+
+    .grid-two {
+      display: grid;
+      grid-template-columns: minmax(0,1.2fr) minmax(260px,.8fr);
+      gap: 14px;
+      margin-top: 15px;
+    }
+
+    .panel {
+      min-width: 0;
+      margin-bottom: 14px;
+      padding: 19px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(145deg,rgba(15,26,46,.96),rgba(9,16,30,.96));
+      box-shadow: var(--shadow);
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 15px;
+    }
+
+    .panel-head h3 {
+      margin: 0;
+      font-size: 11px;
+      letter-spacing: .5px;
+    }
+
+    /* ENGINE ROWS */
+
+    .engine-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .engine-row {
+      min-width: 0;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 11px;
+      border: 1px solid rgba(255,255,255,.045);
+      border-radius: 8px;
+      background: rgba(255,255,255,.025);
+    }
+
+    .engine-name {
+      color: #e5efff;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .engine-detail {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 8px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+
+    .pill {
+      flex-shrink: 0;
+      padding: 6px 8px;
+      border-radius: 20px;
+      color: #9aacc8;
+      background: #202a3b;
+      font-size: 7px;
+      font-weight: 950;
+      letter-spacing: .4px;
+    }
+
+    .pill.good {
+      color: var(--green);
+      background: rgba(53,212,154,.1);
+    }
+
+    .pill.bad {
+      color: var(--red);
+      background: rgba(255,85,115,.1);
+    }
+
+    .pill.pending {
+      color: #ffc978;
+      background: rgba(255,192,94,.1);
+    }
+
+    /* TABLES */
+
+    .table-wrap {
+      overflow-x: auto;
+      width: 100%;
+    }
+
+    table {
+      width: 100%;
+      min-width: 540px;
+      border-collapse: collapse;
+    }
+
+    th {
+      padding: 12px 10px;
+      color: #7184a4;
+      font-size: 7px;
+      font-weight: 900;
+      letter-spacing: 1.1px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 10px;
+      color: #c4d1e7;
+      font-size: 9px;
+      border-bottom: 1px solid rgba(255,255,255,.045);
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background: rgba(38,133,255,.045);
+    }
+
+    .empty {
+      padding: 24px;
+      color: var(--muted);
+      font-size: 9px;
+      text-align: center;
+      line-height: 1.8;
+    }
+
+    .table-action {
+      padding: 6px 9px;
+      border: 1px solid rgba(38,133,255,.25);
+      border-radius: 6px;
+      color: var(--cyan);
+      background: rgba(38,133,255,.08);
+      font-size: 8px;
+      font-weight: 900;
+    }
+
+    .table-action:hover {
+      background: rgba(38,133,255,.18);
+    }
+
+    /* CHART PREVIEW */
+
+    .chart-preview {
+      position: relative;
+      overflow: hidden;
+      min-height: 165px;
+      padding: 22px;
+      display: grid;
+      place-items: center;
+      border: 1px dashed rgba(80,140,220,.24);
+      border-radius: 10px;
+      background:
+        linear-gradient(rgba(38,133,255,.035) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(38,133,255,.035) 1px,transparent 1px),
+        #0a1425;
+      background-size: 28px 28px;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.8;
+      text-align: center;
+    }
+
+    .chart-preview-icon {
+      margin-bottom: 9px;
+      color: var(--cyan);
+      font-size: 27px;
+    }
+
+    /* QUICK LINKS */
+
+    .quick-links {
+      display: grid;
+      grid-template-columns: repeat(2,minmax(0,1fr));
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    .quick-link {
+      min-width: 0;
+      padding: 17px;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: linear-gradient(145deg,#101e36,#0b1425);
+      transition: .2s ease;
+    }
+
+    .quick-link:hover {
+      transform: translateY(-2px);
+      border-color: rgba(38,133,255,.4);
+    }
+
+    .quick-icon {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      color: var(--cyan);
+      background: rgba(38,133,255,.13);
+      font-size: 18px;
+    }
+
+    .quick-title {
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .quick-copy {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 8px;
+      line-height: 1.6;
+    }
+
+    /* ROUTES */
+
+    .route-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .route-row {
+      min-width: 0;
+      padding: 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid rgba(255,255,255,.045);
+      border-radius: 8px;
+      background: rgba(255,255,255,.025);
+    }
+
+    .route-name {
+      color: #dce8fb;
+      font-size: 9px;
+      overflow-wrap: anywhere;
+    }
+
+    .route-path {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .method {
+      flex-shrink: 0;
+      color: var(--cyan);
+      font-size: 8px;
+      font-weight: 950;
+      letter-spacing: .5px;
+    }
+
+    .route-search {
+      width: 100%;
+      height: 40px;
+      margin-bottom: 12px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      color: var(--text);
+      background: #080e1b;
+      font-size: 10px;
+    }
+
+    .route-search:focus {
+      border-color: var(--blue);
+    }
+
+    /* SETTINGS AND NOTICES */
+
+    .input {
+      width: 100%;
+      min-height: 43px;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      color: white;
+      background: #080e1b;
+      font-size: 10px;
+    }
+
+    .input:focus {
+      border-color: var(--blue);
+    }
+
+    .config-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .help {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 1.8;
+    }
+
+    .notice {
+      padding: 13px 14px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: rgba(255,255,255,.025);
+      color: #9aacc8;
+      font-size: 9px;
+      line-height: 1.8;
+    }
+
+    .notice.warning {
+      border-color: rgba(255,192,94,.22);
+      background: rgba(255,192,94,.05);
+      color: #e9c995;
+    }
+
+    .notice.success {
+      border-color: rgba(53,212,154,.22);
+      background: rgba(53,212,154,.05);
+      color: #8de4c2;
+    }
+
+    .footer {
+      margin-top: 29px;
+      padding: 19px 0;
+      border-top: 1px solid var(--border);
+      color: #667894;
+      font-size: 8px;
+      line-height: 1.8;
+    }
+
+    /* RESPONSIVE */
+
+    @media(max-width:1100px) {
+      .metrics {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+      }
+
+      .grid-two {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media(max-width:760px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+        padding: 11px;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .brand {
+        padding: 3px 5px 12px;
+      }
+
+      .nav {
+        display: flex;
+        gap: 5px;
+        overflow-x: auto;
+        scrollbar-width: thin;
+      }
+
+      .nav-btn {
+        width: auto;
+        min-width: max-content;
+        min-height: 38px;
+        padding: 9px 10px;
+        font-size: 9px;
+      }
+
+      .section-label,
+      .nav-divider,
+      .sidebar-bottom {
+        display: none;
+      }
+
+      .topbar {
+        position: relative;
+        min-height: 62px;
+        padding: 12px 15px;
+      }
+
+      .content {
+        padding: 15px;
+      }
+
+      .hero {
+        min-height: 200px;
+        padding: 23px;
+      }
+
+      .hero::after {
+        right: 0;
+        font-size: 170px;
+      }
+
+      .panel {
+        padding: 14px;
+      }
+    }
+
+    @media(max-width:480px) {
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .top-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .metrics {
+        gap: 8px;
+      }
+
+      .metric {
+        padding: 13px;
+      }
+
+      .metric-value {
+        font-size: 20px;
+      }
+
+      .quick-links {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .hero-actions a {
+        text-align: center;
+      }
+    }
+
+    @media(max-width:350px) {
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .config-row {
+        flex-direction: column;
+      }
+    }
+  </style>
 </head>
 
 <body>
 <div class="layout">
 
-<aside class="sidebar">
-  <div class="brand">
-    <div class="brand-icon">P</div>
-    <div>
-      <div class="brand-title">PLAYBOY EA</div>
-      <div class="brand-caption">INTELLIGENCE TERMINAL</div>
-    </div>
-  </div>
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
 
-  <div class="section-label">MAIN WORKSPACE</div>
-  <nav class="nav">
-    <button class="nav-btn active" data-view="overview">
-      <span class="nav-icon">◈</span> Overview
-    </button>
-    <button class="nav-btn" data-view="datasets">
-      <span class="nav-icon">▤</span> Historical Data
-    </button>
-    <button class="nav-btn" data-view="engines">
-      <span class="nav-icon">◉</span> Analysis Engines
-    </button>
-    <button class="nav-btn" data-view="routes">
-      <span class="nav-icon">⌘</span> API Services
-    </button>
-  </nav>
-
-  <div class="section-label">CONFIGURATION</div>
-  <nav class="nav">
-    <button class="nav-btn" data-view="settings">
-      <span class="nav-icon">⚙</span> Settings
-    </button>
-  </nav>
-
-  <div class="sidebar-bottom">
-    <div class="mode-title"><span class="mode-dot"></span>RESEARCH MODE</div>
-    <div class="mode-copy">
-      Historical analysis and offline paper simulation.
-      Broker connectivity and live execution are not enabled.
-    </div>
-  </div>
-</aside>
-
-<main class="main">
-<header class="topbar">
-  <div class="breadcrumb">PLAYBOY EA <span style="color:#347fff">/</span> RESEARCH TERMINAL</div>
-  <div class="top-actions">
-    <div class="connection">
-      <span class="dot" id="connectionDot"></span>
-      <span id="connectionText">CONNECTING</span>
-    </div>
-    <button class="button-primary" id="refreshButton">↻ REFRESH</button>
-  </div>
-</header>
-
-<div class="content">
-
-<!-- OVERVIEW -->
-<section class="page active" id="page-overview">
-
-  <div class="hero">
-    <div class="hero-content">
-      <div class="eyebrow">NEXT-GENERATION MARKET RESEARCH</div>
-      <h1>See the market.<br><span class="gradient-text">Understand the data.</span></h1>
-      <p>
-        A unified environment for historical market intelligence,
-        multi-timeframe research, offline simulation and statistical
-        strategy evaluation.
-      </p>
-    </div>
-  </div>
-
-  <div class="metrics">
-    <div class="metric">
-      <div class="metric-label">Backend Connection</div>
-      <div class="metric-value" id="apiMetric">—</div>
-      <div class="metric-note">API health status</div>
-    </div>
-    <div class="metric">
-      <div class="metric-label">Historical Datasets</div>
-      <div class="metric-value" id="datasetMetric">—</div>
-      <div class="metric-note">Stored market series</div>
-    </div>
-    <div class="metric">
-      <div class="metric-label">Supported Timeframes</div>
-      <div class="metric-value">09</div>
-      <div class="metric-note">M1 to monthly</div>
-    </div>
-    <div class="metric">
-      <div class="metric-label">Research Environment</div>
-      <div class="metric-value" style="font-size:19px">OFFLINE</div>
-      <div class="metric-note">No live order execution</div>
-    </div>
-  </div>
-
-  <div class="section-head">
-    <div>
-      <h2>System intelligence</h2>
-      <p>Current backend capability responses</p>
-    </div>
-    <span class="panel-tag">SYSTEM OVERVIEW</span>
-  </div>
-
-  <div class="grid-two">
-    <div class="panel">
-      <div class="panel-head">
-        <h3>ANALYSIS ENGINES</h3>
-        <span class="panel-tag">ENGINE STATUS</span>
-      </div>
-      <div class="engine-list" id="overviewEngines">
-        <div class="empty">Connecting to backend...</div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-head">
-        <h3>PLATFORM INFORMATION</h3>
-        <span class="panel-tag">CORE SYSTEM</span>
-      </div>
-      <div class="engine-list" id="systemInfo">
-        <div class="empty">Waiting for backend...</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="section-head">
-    <div>
-      <h2>Historical market database</h2>
-      <p>Datasets available in local historical storage</p>
-    </div>
-    <span class="panel-tag">DATA INTELLIGENCE</span>
-  </div>
-
-  <div class="panel">
-    <div class="panel-head">
-      <h3>DATASET REGISTRY</h3>
-      <span class="panel-tag">SQLITE STORAGE</span>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>INSTRUMENT</th>
-            <th>TIMEFRAME</th>
-            <th>CANDLES</th>
-            <th>FIRST RECORD</th>
-            <th>LAST RECORD</th>
-          </tr>
-        </thead>
-        <tbody id="overviewDatasetRows">
-          <tr><td colspan="5" class="empty">No data loaded.</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="section-head">
-    <div>
-      <h2>Market visualization</h2>
-      <p>Live chart integration will use actual historical candle data</p>
-    </div>
-    <span class="panel-tag">CHART WORKSPACE</span>
-  </div>
-
-  <div class="panel">
-    <div class="chart-stage">
+    <div class="brand">
+      <div class="brand-icon">P</div>
       <div>
-        <div style="font-size:25px;color:#389bff;margin-bottom:8px">⌁</div>
-        <strong>Historical chart workspace</strong><br>
-        Import historical candles to populate the interactive chart.
-        No synthetic market prices are displayed.
+        <div class="brand-title">PLAYBOY EA</div>
+        <div class="brand-caption">INTELLIGENCE TERMINAL</div>
       </div>
     </div>
-  </div>
-</section>
 
-<!-- DATASETS -->
-<section class="page" id="page-datasets">
-  <div class="eyebrow">HISTORICAL MARKET INTELLIGENCE</div>
-  <h1>Historical Data</h1>
-  <p class="help">Review the datasets currently available in the historical database.</p>
+    <div class="section-label">MAIN WORKSPACE</div>
 
-  <div class="metrics">
-    <div class="metric">
-      <div class="metric-label">Dataset Count</div>
-      <div class="metric-value" id="datasetPageCount">—</div>
-    </div>
-    <div class="metric">
-      <div class="metric-label">Storage Engine</div>
-      <div class="metric-value" style="font-size:20px">SQLITE</div>
-    </div>
-  </div>
+    <nav class="nav" aria-label="Main navigation">
+      <button class="nav-btn active" type="button" data-view="overview">
+        <span class="nav-icon">◈</span> Overview
+      </button>
 
-  <div class="panel" style="margin-top:20px">
-    <div class="panel-head">
-      <h3>AVAILABLE HISTORICAL DATA</h3>
-      <button class="button-primary" id="datasetRefresh">RELOAD</button>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>INSTRUMENT</th>
-            <th>TIMEFRAME</th>
-            <th>CANDLES</th>
-            <th>FIRST RECORD</th>
-            <th>LAST RECORD</th>
-          </tr>
-        </thead>
-        <tbody id="datasetRows">
-          <tr><td colspan="5" class="empty">Loading...</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
+      <button class="nav-btn" type="button" data-view="datasets">
+        <span class="nav-icon">▤</span> Historical Data
+      </button>
 
-<!-- ENGINES -->
-<section class="page" id="page-engines">
-  <div class="eyebrow">ANALYTICAL INFRASTRUCTURE</div>
-  <h1>Analysis Engines</h1>
-  <p class="help">Capability status reported by the backend services.</p>
+      <button class="nav-btn" type="button" data-view="engines">
+        <span class="nav-icon">◉</span> Analysis Engines
+      </button>
 
-  <div class="panel" style="margin-top:20px">
-    <div class="panel-head">
-      <h3>REGISTERED ANALYTICAL SERVICES</h3>
-      <span class="panel-tag">CAPABILITY CHECKS</span>
-    </div>
-    <div class="engine-list" id="allEngines">
-      <div class="empty">Loading engines...</div>
-    </div>
-  </div>
+      <button class="nav-btn" type="button" data-view="routes">
+        <span class="nav-icon">⌘</span> API Services
+      </button>
+    </nav>
 
-  <div class="panel">
-    <div class="panel-head"><h3>RESEARCH INTEGRITY</h3></div>
-    <p class="help">
-      Historical strategy evaluation uses past data and offline
-      analysis. Performance estimates are uncertain and do not
-      guarantee future outcomes. The application does not create
-      live trading orders.
-    </p>
-  </div>
-</section>
+    <div class="section-label">DATA WORKSPACE</div>
 
-<!-- API -->
-<section class="page" id="page-routes">
-  <div class="eyebrow">APPLICATION INFRASTRUCTURE</div>
-  <h1>API Services</h1>
-  <p class="help">Routes discovered from the backend OpenAPI document.</p>
+    <nav class="nav" aria-label="Data tools">
+      <a class="nav-btn" href="chart.html">
+        <span class="nav-icon">⌁</span> Chart Workspace
+      </a>
 
-  <div class="panel" style="margin-top:20px">
-    <div class="panel-head">
-      <h3>REGISTERED API ENDPOINTS</h3>
-      <span class="panel-tag">OPENAPI</span>
-    </div>
-    <div class="route-list" id="routeList">
-      <div class="empty">Loading API documentation...</div>
-    </div>
-  </div>
-</section>
+      <a class="nav-btn" href="import.html">
+        <span class="nav-icon">⇧</span> Data Importer
+      </a>
+    </nav>
 
-<!-- SETTINGS -->
-<section class="page" id="page-settings">
-  <div class="eyebrow">PLATFORM CONFIGURATION</div>
-  <h1>Settings</h1>
-  <p class="help">Configure the backend connection for the research terminal.</p>
+    <div class="nav-divider"></div>
 
-  <div class="panel" style="margin-top:20px">
-    <div class="panel-head">
-      <h3>BACKEND API CONNECTION</h3>
-      <span class="panel-tag">NETWORK SETTINGS</span>
-    </div>
+    <div class="section-label">CONFIGURATION</div>
 
-    <label class="help" for="apiBase">Backend base URL</label>
-    <div class="config-row">
-      <input class="input" id="apiBase" type="url"
-        placeholder="https://your-backend-domain.com">
-      <button class="button-primary" id="saveApi">SAVE</button>
-    </div>
+    <nav class="nav" aria-label="Configuration">
+      <button class="nav-btn" type="button" data-view="settings">
+        <span class="nav-icon">⚙</span> Settings
+      </button>
+    </nav>
 
-    <p class="help">
-      Leave empty when the frontend and backend share the same origin.
-      If hosted separately, enter the backend URL and configure CORS
-      on the backend to permit the frontend origin.
-    </p>
-  </div>
-
-  <div class="panel">
-    <div class="panel-head"><h3>OPERATIONAL SAFEGUARDS</h3></div>
-    <div class="engine-list">
-      <div class="engine-row">
-        <div><div class="engine-name">Historical research</div>
-        <div class="engine-detail">Offline analysis environment</div></div>
-        <span class="pill good">ENABLED</span>
+    <div class="sidebar-bottom">
+      <div class="mode-title">
+        <span class="mode-dot"></span> RESEARCH MODE
       </div>
-      <div class="engine-row">
-        <div><div class="engine-name">Broker connectivity</div>
-        <div class="engine-detail">Not implemented</div></div>
-        <span class="pill">DISABLED</span>
-      </div>
-      <div class="engine-row">
-        <div><div class="engine-name">Live order execution</div>
-        <div class="engine-detail">Not implemented</div></div>
-        <span class="pill">DISABLED</span>
+      <div class="mode-copy">
+        Historical market analysis and offline paper simulation.
+        Broker connectivity and live execution are not enabled.
       </div>
     </div>
-  </div>
-</section>
 
-<footer class="footer">
-  PLAYBOY EA · ADVANCED HISTORICAL MARKET RESEARCH TERMINAL.
-  Historical analysis and offline simulation only.
-  <br><span id="lastUpdated">Last refreshed: —</span>
-</footer>
+  </aside>
 
-</div>
-</main>
+  <!-- MAIN -->
+  <main class="main">
+
+    <header class="topbar">
+      <div class="breadcrumb">
+        PLAYBOY EA <span>/</span> RESEARCH TERMINAL
+      </div>
+
+      <div class="top-actions">
+        <div class="connection">
+          <span class="dot" id="connectionDot"></span>
+          <span id="connectionText">CONNECTING</span>
+        </div>
+
+        <button class="button-primary" id="refreshButton" type="button">
+          ↻ REFRESH
+        </button>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- OVERVIEW -->
+      <section class="page active" id="page-overview">
+
+        <div class="hero">
+          <div class="hero-content">
+            <div class="eyebrow">NEXT-GENERATION MARKET RESEARCH</div>
+
+            <h1>
+              See the market.<br>
+              <span class="gradient-text">Understand the data.</span>
+            </h1>
+
+            <p>
+              A unified environment for historical market intelligence,
+              multi-timeframe research, offline simulation and
+              statistical strategy evaluation.
+            </p>
+
+            <div class="hero-actions">
+              <a class="button-primary" href="chart.html">
+                OPEN CHART WORKSPACE ↗
+              </a>
+
+              <a class="button-secondary" href="import.html">
+                IMPORT HISTORICAL DATA
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="metrics">
+
+          <div class="metric">
+            <div class="metric-label">Backend Connection</div>
+            <div class="metric-value" id="apiMetric">—</div>
+            <div class="metric-note" id="apiMetricNote">Checking API health</div>
+          </div>
+
+          <div class="metric">
+            <div class="metric-label">Historical Datasets</div>
+            <div class="metric-value" id="datasetMetric">—</div>
+            <div class="metric-note">Stored instrument/timeframe series</div>
+          </div>
+
+          <div class="metric">
+            <div class="metric-label">Stored Candles</div>
+            <div class="metric-value" id="candleMetric">—</div>
+            <div class="metric-note">Total records across listed datasets</div>
+          </div>
+
+          <div class="metric">
+            <div class="metric-label">Research Environment</div>
+            <div class="metric-value" style="font-size:19px">OFFLINE</div>
+            <div class="metric-note">No broker order execution</div>
+          </div>
+
+        </div>
+
+        <div class="section-head">
+          <div>
+            <h2>System intelligence</h2>
+            <p>Current backend capability responses</p>
+          </div>
+          <span class="panel-tag">SYSTEM OVERVIEW</span>
+        </div>
+
+        <div class="grid-two">
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>ANALYSIS ENGINES</h3>
+              <span class="panel-tag">ENGINE STATUS</span>
+            </div>
+
+            <div class="engine-list" id="overviewEngines">
+              <div class="empty">Connecting to backend...</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>PLATFORM INFORMATION</h3>
+              <span class="panel-tag">CORE SYSTEM</span>
+            </div>
+
+            <div class="engine-list" id="systemInfo">
+              <div class="empty">Waiting for backend...</div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="section-head">
+          <div>
+            <h2>Historical market database</h2>
+            <p>Datasets currently available in persistent SQLite storage</p>
+          </div>
+          <span class="panel-tag">DATA INTELLIGENCE</span>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>DATASET REGISTRY</h3>
+            <span class="panel-tag">SQLITE STORAGE</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>INSTRUMENT</th>
+                  <th>TIMEFRAME</th>
+                  <th>CANDLES</th>
+                  <th>FIRST RECORD</th>
+                  <th>LAST RECORD</th>
+                  <th>WORKSPACE</th>
+                </tr>
+              </thead>
+
+              <tbody id="overviewDatasetRows">
+                <tr>
+                  <td colspan="6" class="empty">No data loaded.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <div>
+            <h2>Research workspaces</h2>
+            <p>Move directly into the historical data tools</p>
+          </div>
+          <span class="panel-tag">QUICK ACCESS</span>
+        </div>
+
+        <div class="quick-links">
+
+          <a class="quick-link" href="chart.html">
+            <div class="quick-icon">⌁</div>
+            <div>
+              <div class="quick-title">Historical Chart Workspace</div>
+              <div class="quick-copy">
+                Explore stored candles and technical overlays.
+              </div>
+            </div>
+          </a>
+
+          <a class="quick-link" href="import.html">
+            <div class="quick-icon">⇧</div>
+            <div>
+              <div class="quick-title">Historical Data Importer</div>
+              <div class="quick-copy">
+                Validate and import OHLCV CSV datasets.
+              </div>
+            </div>
+          </a>
+
+        </div>
+
+        <div class="section-head">
+          <div>
+            <h2>Validation status</h2>
+            <p>Application status reported by the backend</p>
+          </div>
+          <span class="panel-tag">QUALITY CONTROL</span>
+        </div>
+
+        <div class="notice warning" id="validationNotice">
+          Waiting for backend validation status.
+        </div>
+
+      </section>
+
+      <!-- DATASETS -->
+      <section class="page" id="page-datasets">
+
+        <div class="eyebrow">HISTORICAL MARKET INTELLIGENCE</div>
+        <h1>Historical Data</h1>
+
+        <p class="help">
+          Review the instrument/timeframe datasets currently stored in the
+          historical database. Import new data or open the chart workspace.
+        </p>
+
+        <div class="metrics">
+
+          <div class="metric">
+            <div class="metric-label">Dataset Count</div>
+            <div class="metric-value" id="datasetPageCount">—</div>
+            <div class="metric-note">Stored symbol/timeframe combinations</div>
+          </div>
+
+          <div class="metric">
+            <div class="metric-label">Total Candles</div>
+            <div class="metric-value" id="datasetPageCandles">—</div>
+            <div class="metric-note">Records in available datasets</div>
+          </div>
+
+        </div>
+
+        <div class="hero-actions">
+          <a class="button-primary" href="import.html">
+            IMPORT DATA
+          </a>
+
+          <a class="button-secondary" href="chart.html">
+            OPEN CHART
+          </a>
+        </div>
+
+        <div class="panel" style="margin-top:20px">
+          <div class="panel-head">
+            <h3>AVAILABLE HISTORICAL DATA</h3>
+            <button class="button-primary" id="datasetRefresh" type="button">
+              RELOAD
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>INSTRUMENT</th>
+                  <th>TIMEFRAME</th>
+                  <th>CANDLES</th>
+                  <th>FIRST RECORD</th>
+                  <th>LAST RECORD</th>
+                  <th>WORKSPACE</th>
+                </tr>
+              </thead>
+
+              <tbody id="datasetRows">
+                <tr>
+                  <td colspan="6" class="empty">Loading...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ENGINES -->
+      <section class="page" id="page-engines">
+
+        <div class="eyebrow">ANALYTICAL INFRASTRUCTURE</div>
+        <h1>Analysis Engines</h1>
+
+        <p class="help">
+          Capability status is retrieved from the backend endpoints.
+          A capability response confirms that an API responded; it does
+          not by itself prove full end-to-end validation.
+        </p>
+
+        <div class="panel" style="margin-top:20px">
+          <div class="panel-head">
+            <h3>REGISTERED ANALYTICAL SERVICES</h3>
+            <span class="panel-tag">CAPABILITY CHECKS</span>
+          </div>
+
+          <div class="engine-list" id="allEngines">
+            <div class="empty">Loading capability information...</div>
+          </div>
+        </div>
+
+        <div class="notice warning">
+          The backend currently reports full validation as pending.
+          Final integration testing is still required before the system
+          can be considered production-ready.
+        </div>
+
+      </section>
+
+      <!-- API SERVICES -->
+      <section class="page" id="page-routes">
+
+        <div class="eyebrow">BACKEND INFRASTRUCTURE</div>
+        <h1>API Services</h1>
+
+        <p class="help">
+          Routes are discovered from the FastAPI OpenAPI document served
+          by the configured backend.
+        </p>
+
+        <div class="panel" style="margin-top:20px">
+          <div class="panel-head">
+            <h3>REGISTERED API ENDPOINTS</h3>
+            <span class="panel-tag" id="routeCount">DISCOVERING</span>
+          </div>
+
+          <input
+            class="route-search"
+            id="routeSearch"
+            type="search"
+            placeholder="Search endpoint, method or path..."
+            autocomplete="off"
+          >
+
+          <div class="route-list" id="routeList">
+            <div class="empty">Loading API endpoints...</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>DOCUMENTATION</h3>
+            <span class="panel-tag">FASTAPI</span>
+          </div>
+
+          <a class="button-secondary" id="docsLink" href="/docs" target="_blank" rel="noopener">
+            OPEN API DOCUMENTATION ↗
+          </a>
+
+          <div class="help">
+            The documentation URL uses the same backend address configured
+            under Settings.
+          </div>
+        </div>
+
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="page" id="page-settings">
+
+        <div class="eyebrow">SYSTEM CONFIGURATION</div>
+        <h1>Settings</h1>
+
+        <p class="help">
+          Configure the API base URL shared by the dashboard, chart
+          workspace and historical data importer.
+        </p>
+
+        <div class="panel" style="margin-top:20px">
+          <div class="panel-head">
+            <h3>BACKEND CONNECTION</h3>
+            <span class="panel-tag">API CONFIGURATION</span>
+          </div>
+
+          <label for="apiBase" class="metric-label">
+            BACKEND API BASE URL
+          </label>
+
+          <input
+            class="input"
+            id="apiBase"
+            type="url"
+            placeholder="Leave blank to use the current website origin"
+            autocomplete="url"
+            spellcheck="false"
+          >
+
+          <div class="config-row">
+            <button class="button-primary" id="saveApi" type="button">
+              SAVE AND CONNECT
+            </button>
+
+            <button class="button-secondary" id="resetApi" type="button">
+              USE CURRENT ORIGIN
+            </button>
+          </div>
+
+          <div class="help">
+            Example: https://your-backend.example.com
+            <br>
+            When the frontend and backend use different origins, the
+            backend must allow the frontend origin through CORS.
+          </div>
+
+          <div class="notice" id="settingsMessage" style="margin-top:15px">
+            The API URL is currently stored in this browser's local storage.
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>PLATFORM SCOPE</h3>
+            <span class="panel-tag">RESEARCH ONLY</span>
+          </div>
+
+          <div class="engine-list">
+
+            <div class="engine-row">
+              <div>
+                <div class="engine-name">Historical market analysis</div>
+                <div class="engine-detail">
+                  Analysis of supplied historical candle data.
+                </div>
+              </div>
+              <span class="pill good">SUPPORTED</span>
+            </div>
+
+            <div class="engine-row">
+              <div>
+                <div class="engine-name">Offline paper simulation</div>
+                <div class="engine-detail">
+                  Hypothetical historical simulation.
+                </div>
+              </div>
+              <span class="pill good">SUPPORTED</span>
+            </div>
+
+            <div class="engine-row">
+              <div>
+                <div class="engine-name">Broker connectivity</div>
+                <div class="engine-detail">
+                  No broker account connection is provided.
+                </div>
+              </div>
+              <span class="pill">DISABLED</span>
+            </div>
+
+            <div class="engine-row">
+              <div>
+                <div class="engine-name">Real-money execution</div>
+                <div class="engine-detail">
+                  No live order placement is provided.
+                </div>
+              </div>
+              <span class="pill">DISABLED</span>
+            </div>
+
+          </div>
+        </div>
+
+      </section>
+
+      <footer class="footer">
+        <strong>PLAYBOY EA</strong> · ADVANCED HISTORICAL MARKET RESEARCH TERMINAL.
+        <br>
+        Historical analysis and offline simulation only. Historical
+        performance does not establish future results. No live market
+        feed, broker connection or real-money order execution.
+        <br>
+        <span id="lastUpdated">Last refreshed: —</span>
+      </footer>
+
+    </div>
+  </main>
 </div>
 
 <script>
 "use strict";
 
+/* ============================================================
+   PLAYBOY EA DASHBOARD
+   Frontend version: 3.0.0
+   Historical research and offline simulation only.
+   ============================================================ */
+
 const STORAGE_KEY = "playboy_ea_api_base";
 
 const ENGINE_DEFINITIONS = [
-  {key:"analysis",name:"Historical Market Analysis",detail:"Technical and market structure research",path:"/api/analysis/capabilities"},
-  {key:"paper",name:"Offline Paper Simulation",detail:"Historical hypothetical exposure simulation",path:"/api/paper/capabilities"},
-  {key:"robustness",name:"Robustness Analysis",detail:"Statistical robustness capabilities",path:"/api/robustness/capabilities"},
-  {key:"strategy",name:"Strategy Evaluation",detail:"Historical walk-forward evaluation",path:"/api/strategy-evaluation/capabilities"}
+  {
+    key: "analysis",
+    name: "Historical Market Analysis",
+    detail: "Technical indicators, market structure and historical context",
+    path: "/api/analysis/capabilities"
+  },
+  {
+    key: "paper",
+    name: "Offline Paper Simulation",
+    detail: "Historical hypothetical exposure simulation",
+    path: "/api/paper/capabilities"
+  },
+  {
+    key: "analytics",
+    name: "Historical Performance Analytics",
+    detail: "Statistics from completed offline simulations",
+    path: "/api/paper/analytics/capabilities"
+  },
+  {
+    key: "robustness",
+    name: "Robustness Analysis",
+    detail: "Historical Monte Carlo and walk-forward capabilities",
+    path: "/api/robustness/capabilities"
+  },
+  {
+    key: "strategy",
+    name: "Strategy Evaluation",
+    detail: "Chronological historical walk-forward evaluation",
+    path: "/api/strategy-evaluation/capabilities"
+  }
 ];
 
-let dataState = {
-  health:null,
-  system:null,
-  datasets:[],
-  engines:{}
+const state = {
+  health: null,
+  system: null,
+  storageHealth: null,
+  datasets: [],
+  engines: {},
+  routes: [],
+  isRefreshing: false
 };
 
-function $(id){return document.getElementById(id)}
+function $(id) {
+  return document.getElementById(id);
+}
 
-function element(tag,className,text){
-  const node=document.createElement(tag);
-  if(className)node.className=className;
-  if(text!==undefined)node.textContent=String(text);
+function makeElement(tag, className, text) {
+  const node = document.createElement(tag);
+
+  if (className) {
+    node.className = className;
+  }
+
+  if (text !== undefined && text !== null) {
+    node.textContent = String(text);
+  }
+
   return node;
 }
 
-function apiBase(){
-  const value=$("apiBase").value.trim();
-  return value ? value.replace(/\/+$/,"") : window.location.origin;
+/* ============================================================
+   API CONFIGURATION
+   ============================================================ */
+
+function apiBase() {
+  const input = $("apiBase");
+  const entered = input ? input.value.trim() : "";
+  const saved = localStorage.getItem(STORAGE_KEY) || "";
+  const value = entered || saved;
+
+  return value
+    ? value.replace(/\/+$/, "")
+    : window.location.origin;
 }
 
-async function apiGet(path){
-  const response=await fetch(apiBase()+path,{
-    method:"GET",
-    headers:{"Accept":"application/json"},
-    cache:"no-store"
+async function apiGet(path, options = {}) {
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(),
+    options.timeout || 12000
+  );
+
+  try {
+    const response = await fetch(apiBase() + path, {
+      method: "GET",
+      headers: {
+        "Accept": "application/json"
+      },
+      cache: "no-store",
+      signal: controller.signal
+    });
+
+    if (!response.ok) {
+      let detail = "HTTP " + response.status;
+
+      try {
+        const body = await response.json();
+
+        if (body && body.detail) {
+          detail = Array.isArray(body.detail)
+            ? body.detail.map(item => item.msg || String(item)).join("; ")
+            : String(body.detail);
+        }
+      } catch (_) {
+        // Keep the HTTP status as the diagnostic.
+      }
+
+      throw new Error(detail);
+    }
+
+    return await response.json();
+
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error("The API request timed out.");
+    }
+
+    throw error;
+
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+
+function navigate(name) {
+  document.querySelectorAll(".page").forEach(page => {
+    page.classList.remove("active");
   });
-  if(!response.ok)throw new Error("HTTP "+response.status);
-  return response.json();
+
+  document.querySelectorAll(".nav-btn[data-view]").forEach(button => {
+    button.classList.remove("active");
+  });
+
+  const page = $("page-" + name);
+
+  if (page) {
+    page.classList.add("active");
+  }
+
+  const button = document.querySelector(
+    '.nav-btn[data-view="' + name + '"]'
+  );
+
+  if (button) {
+    button.classList.add("active");
+  }
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
 }
 
-function navigate(name){
-  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
-  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
-  const page=$("page-"+name);
-  if(page)page.classList.add("active");
-  const button=document.querySelector('[data-view="'+name+'"]');
-  if(button)button.classList.add("active");
-}
-
-document.querySelectorAll(".nav-btn").forEach(button=>{
-  button.addEventListener("click",()=>navigate(button.dataset.view));
+document.querySelectorAll(".nav-btn[data-view]").forEach(button => {
+  button.addEventListener("click", () => {
+    navigate(button.dataset.view);
+  });
 });
 
-function setConnection(online,message){
-  $("connectionDot").className="dot "+(online?"online":"offline");
-  $("connectionText").textContent=message;
-  $("apiMetric").textContent=online?"ONLINE":"OFFLINE";
+/* ============================================================
+   STATUS HELPERS
+   ============================================================ */
+
+function setConnection(online, message) {
+  $("connectionDot").className =
+    "dot " + (online ? "online" : "offline");
+
+  $("connectionText").textContent = message;
+  $("apiMetric").textContent = online ? "ONLINE" : "OFFLINE";
+
+  $("apiMetricNote").textContent = online
+    ? "Backend health endpoint responded"
+    : "Backend is unavailable or unreachable";
 }
 
-function display(value){
-  return value===undefined||value===null||value===""?"—":String(value);
+function display(value) {
+  if (value === undefined || value === null || value === "") {
+    return "—";
+  }
+
+  return String(value);
 }
 
-function dateValue(value){
-  if(!value)return "—";
-  const date=new Date(value);
-  return Number.isNaN(date.getTime())?String(value):date.toLocaleString();
+function formatDate(value) {
+  if (!value) {
+    return "—";
+  }
+
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime())
+    ? String(value)
+    : date.toLocaleString();
 }
 
-function renderDatasets(targetId,datasets){
-  const body=$(targetId);
+function formatCount(value) {
+  const number = Number(value);
+
+  return Number.isFinite(number)
+    ? number.toLocaleString()
+    : "—";
+}
+
+function statusOf(result) {
+  if (!result || typeof result !== "object") {
+    return {
+      label: "UNAVAILABLE",
+      good: false,
+      pending: false
+    };
+  }
+
+  const status = String(result.status || "").toUpperCase();
+
+  if ([
+    "AVAILABLE",
+    "HEALTHY",
+    "SUCCESS",
+    "OK",
+    "API_AVAILABLE"
+  ].includes(status)) {
+    return {
+      label: "RESPONDING",
+      good: true,
+      pending: false
+    };
+  }
+
+  return {
+    label: status || "RESPONDED",
+    good: false,
+    pending: status.includes("PENDING")
+  };
+}
+
+/* ============================================================
+   DATASET REGISTRY
+   Backend schema:
+   {
+     count: integer,
+     datasets: [
+       {
+         symbol,
+         timeframe,
+         candle_count,
+         first_timestamp,
+         last_timestamp
+       }
+     ]
+   }
+   ============================================================ */
+
+function datasetCandleCount(item) {
+  return Number(
+    item.candle_count ??
+    item.count ??
+    item.total_candles ??
+    0
+  );
+}
+
+function renderDatasets(targetId, datasets) {
+  const body = $(targetId);
+
+  if (!body) {
+    return;
+  }
+
   body.replaceChildren();
 
-  if(!Array.isArray(datasets)||datasets.length===0){
-    const row=element("tr");
-    const cell=element("td","empty","No historical datasets found.");
-    cell.colSpan=5;
+  if (!Array.isArray(datasets) || datasets.length === 0) {
+    const row = makeElement("tr");
+    const cell = makeElement(
+      "td",
+      "empty",
+      "No historical datasets found. Use the Data Importer to add historical candles."
+    );
+
+    cell.colSpan = 6;
     row.appendChild(cell);
     body.appendChild(row);
     return;
   }
 
-  datasets.forEach(item=>{
-    const row=element("tr");
-    const values=[
+  datasets.forEach(item => {
+    const row = makeElement("tr");
+
+    const values = [
       display(item.symbol),
       display(item.timeframe),
-      display(item.candle_count??item.count??item.total_candles),
-      dateValue(item.first_timestamp),
-      dateValue(item.last_timestamp)
+      formatCount(datasetCandleCount(item)),
+      formatDate(item.first_timestamp),
+      formatDate(item.last_timestamp)
     ];
-    values.forEach(value=>row.appendChild(element("td","",value)));
+
+    values.forEach(value => {
+      row.appendChild(makeElement("td", "", value));
+    });
+
+    const actionCell = makeElement("td");
+    const action = makeElement(
+      "a",
+      "table-action",
+      "OPEN CHART ↗"
+    );
+
+    action.href = "chart.html";
+    actionCell.appendChild(action);
+    row.appendChild(actionCell);
+
     body.appendChild(row);
   });
 }
 
-function statusOf(result){
-  if(!result)return {label:"UNAVAILABLE",good:false};
-  const status=String(result.status||"").toUpperCase();
-  if(["AVAILABLE","HEALTHY","SUCCESS","OK"].includes(status)){
-    return {label:"AVAILABLE",good:true};
-  }
-  return {label:status||"RESPONDED",good:false};
-}
+/* ============================================================
+   ENGINE STATUS
+   ============================================================ */
 
-function renderEngines(targetId,engines){
-  const container=$(targetId);
-  container.replaceChildren();
+function renderEngines(targetId, engines) {
+  const container = $(targetId);
 
-  ENGINE_DEFINITIONS.forEach(def=>{
-    const result=engines[def.key];
-    const state=statusOf(result);
-    const row=element("div","engine-row");
-    const left=element("div");
-    left.appendChild(element("div","engine-name",def.name));
-    left.appendChild(element("div","engine-detail",def.detail));
-    row.appendChild(left);
-    row.appendChild(element("span","pill "+(state.good?"good":"bad"),state.label));
-    container.appendChild(row);
-  });
-}
-
-function renderSystem(system,health){
-  const container=$("systemInfo");
-  container.replaceChildren();
-
-  const values=[
-    ["Application",system?.engine||health?.application||"PLAYBOY EA"],
-    ["Version",system?.version||health?.version||"—"],
-    ["Historical storage",system?.historical_storage||"Registered"],
-    ["Broker connectivity","Not enabled"],
-    ["Live execution","Not enabled"]
-  ];
-
-  values.forEach(([name,value])=>{
-    const row=element("div","engine-row");
-    const left=element("div");
-    left.appendChild(element("div","engine-name",name));
-    left.appendChild(element("div","engine-detail",value));
-    row.appendChild(left);
-    container.appendChild(row);
-  });
-}
-
-function renderRoutes(openapi){
-  const container=$("routeList");
-  container.replaceChildren();
-
-  const paths=openapi?.paths||{};
-  const entries=Object.entries(paths).flatMap(([path,methods])=>
-    Object.entries(methods||{})
-      .filter(([method])=>["get","post","put","delete","patch"].includes(method.toLowerCase()))
-      .map(([method,details])=>({
-        path,
-        method:method.toUpperCase(),
-        description:details.summary||details.operationId||"API endpoint"
-      }))
-  );
-
-  if(!entries.length){
-    container.appendChild(element("div","empty","No endpoint information returned."));
+  if (!container) {
     return;
   }
 
-  entries.forEach(route=>{
-    const row=element("div","route-row");
-    const left=element("div");
-    left.appendChild(element("div","route-name",route.description));
-    left.appendChild(element("div","route-path",route.path));
+  container.replaceChildren();
+
+  ENGINE_DEFINITIONS.forEach(definition => {
+    const result = engines[definition.key];
+    const status = statusOf(result);
+
+    const row = makeElement("div", "engine-row");
+    const left = makeElement("div");
+
+    left.appendChild(
+      makeElement("div", "engine-name", definition.name)
+    );
+
+    left.appendChild(
+      makeElement("div", "engine-detail", definition.detail)
+    );
+
     row.appendChild(left);
-    row.appendChild(element("span","method",route.method));
+
+    const pill = makeElement(
+      "span",
+      "pill " + (
+        status.good
+          ? "good"
+          : status.pending
+            ? "pending"
+            : "bad"
+      ),
+      status.label
+    );
+
+    row.appendChild(pill);
     container.appendChild(row);
   });
 }
 
-async function refresh(){
-  const button=$("refreshButton");
-  button.disabled=true;
-  button.textContent="LOADING...";
+/* ============================================================
+   SYSTEM INFORMATION
+   ============================================================ */
 
-  try{
-    const health=await apiGet("/health");
-    dataState.health=health;
-    setConnection(true,"API CONNECTED");
+function renderSystem(system, health, storageHealth) {
+  const container = $("systemInfo");
 
-    const requests=await Promise.allSettled([
+  container.replaceChildren();
+
+  const values = [
+    [
+      "Application",
+      system?.engine || health?.application || "PLAYBOY EA"
+    ],
+    [
+      "Application version",
+      system?.version || health?.version || "—"
+    ],
+    [
+      "System status",
+      system?.status || "Unavailable"
+    ],
+    [
+      "Historical storage",
+      storageHealth?.status ||
+      system?.historical_storage ||
+      "Not confirmed"
+    ],
+    [
+      "Full validation",
+      system?.full_validation || "Not reported"
+    ],
+    [
+      "Broker connectivity",
+      system?.broker_connection === false
+        ? "Not enabled"
+        : "Not confirmed"
+    ],
+    [
+      "Live execution",
+      system?.live_execution === false
+        ? "Not enabled"
+        : "Not confirmed"
+    ]
+  ];
+
+  values.forEach(([name, value]) => {
+    const row = makeElement("div", "engine-row");
+    const left = makeElement("div");
+
+    left.appendChild(
+      makeElement("div", "engine-name", name)
+    );
+
+    left.appendChild(
+      makeElement("div", "engine-detail", value)
+    );
+
+    row.appendChild(left);
+    container.appendChild(row);
+  });
+
+  const validation = String(
+    system?.full_validation || ""
+  ).toUpperCase();
+
+  const notice = $("validationNotice");
+
+  if (validation.includes("PENDING")) {
+    notice.className = "notice warning";
+    notice.textContent =
+      "The backend reports that full application validation is pending final testing. Registered API routes and capability responses are not proof that every complete workflow has passed testing.";
+  } else if (validation.includes("COMPLETE")) {
+    notice.className = "notice success";
+    notice.textContent =
+      "The backend reports completed validation. Independent end-to-end testing should still be used to confirm the deployed environment.";
+  } else {
+    notice.className = "notice warning";
+    notice.textContent =
+      "The backend has not provided a completed full-validation status.";
+  }
+}
+
+/* ============================================================
+   API ROUTE DISCOVERY
+   ============================================================ */
+
+function buildRoutes(openapi) {
+  const paths = openapi?.paths || {};
+  const routes = [];
+
+  Object.entries(paths).forEach(([path, methods]) => {
+    Object.entries(methods || {}).forEach(([method, details]) => {
+      const verb = method.toUpperCase();
+
+      if (![
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS",
+        "HEAD"
+      ].includes(verb)) {
+        return;
+      }
+
+      routes.push({
+        path,
+        method: verb,
+        description:
+          details.summary ||
+          details.operationId ||
+          "API endpoint"
+      });
+    });
+  });
+
+  routes.sort((a, b) => {
+    const pathCompare = a.path.localeCompare(b.path);
+
+    return pathCompare || a.method.localeCompare(b.method);
+  });
+
+  return routes;
+}
+
+function renderRoutes(filter = "") {
+  const container = $("routeList");
+
+  container.replaceChildren();
+
+  const query = filter.trim().toLowerCase();
+
+  const routes = state.routes.filter(route => {
+    const searchable = [
+      route.path,
+      route.method,
+      route.description
+    ].join(" ").toLowerCase();
+
+    return !query || searchable.includes(query);
+  });
+
+  $("routeCount").textContent =
+    routes.length + " ENDPOINTS";
+
+  if (routes.length === 0) {
+    container.appendChild(
+      makeElement(
+        "div",
+        "empty",
+        "No matching API endpoints were found."
+      )
+    );
+
+    return;
+  }
+
+  routes.forEach(route => {
+    const row = makeElement("div", "route-row");
+    const left = makeElement("div");
+
+    left.appendChild(
+      makeElement("div", "route-name", route.description)
+    );
+
+    left.appendChild(
+      makeElement("div", "route-path", route.path)
+    );
+
+    row.appendChild(left);
+
+    row.appendChild(
+      makeElement("span", "method", route.method)
+    );
+
+    container.appendChild(row);
+  });
+}
+
+/* ============================================================
+   METRICS
+   ============================================================ */
+
+function renderDatasetMetrics(datasets) {
+  const count = Array.isArray(datasets)
+    ? datasets.length
+    : 0;
+
+  const totalCandles = Array.isArray(datasets)
+    ? datasets.reduce(
+        (sum, item) => sum + datasetCandleCount(item),
+        0
+      )
+    : 0;
+
+  $("datasetMetric").textContent = formatCount(count);
+  $("candleMetric").textContent = formatCount(totalCandles);
+
+  $("datasetPageCount").textContent = formatCount(count);
+  $("datasetPageCandles").textContent =
+    formatCount(totalCandles);
+}
+
+/* ============================================================
+   FULL DASHBOARD REFRESH
+   ============================================================ */
+
+async function refresh() {
+  if (state.isRefreshing) {
+    return;
+  }
+
+  state.isRefreshing = true;
+
+  const button = $("refreshButton");
+
+  button.disabled = true;
+  button.textContent = "LOADING...";
+
+  setConnection(false, "CHECKING API");
+
+  try {
+    const health = await apiGet("/health");
+
+    state.health = health;
+
+    setConnection(true, "API CONNECTED");
+
+    const requests = await Promise.allSettled([
       apiGet("/api/system/status"),
       apiGet("/api/storage/datasets"),
-      ...ENGINE_DEFINITIONS.map(item=>apiGet(item.path)),
+      apiGet("/api/storage/health"),
+      ...ENGINE_DEFINITIONS.map(definition =>
+        apiGet(definition.path)
+      ),
       apiGet("/openapi.json")
     ]);
 
-    const result=index=>requests[index].status==="fulfilled"
-      ?requests[index].value:null;
+    function valueAt(index) {
+      const result = requests[index];
 
-    dataState.system=result(0);
-    const datasetResponse=result(1);
-    dataState.datasets=Array.isArray(datasetResponse?.datasets)
-      ?datasetResponse.datasets:[];
-
-    const engines={};
-    ENGINE_DEFINITIONS.forEach((item,index)=>{
-      engines[item.key]=result(index+2);
-    });
-    dataState.engines=engines;
-
-    const count=datasetResponse?.count??dataState.datasets.length;
-    $("datasetMetric").textContent=count;
-    $("datasetPageCount").textContent=count;
-
-    renderDatasets("overviewDatasetRows",dataState.datasets);
-    renderDatasets("datasetRows",dataState.datasets);
-    renderEngines("overviewEngines",engines);
-    renderEngines("allEngines",engines);
-    renderSystem(dataState.system,health);
-
-    const openapi=result(ENGINE_DEFINITIONS.length+2);
-    if(openapi)renderRoutes(openapi);
-
-    $("lastUpdated").textContent="Last refreshed: "+new Date().toLocaleString();
-
-  }catch(error){
-    console.error("PLAYBOY EA dashboard:",error);
-    setConnection(false,"API UNAVAILABLE");
-    $("overviewEngines").replaceChildren(
-      element("div","empty","Backend unavailable. Check the API URL and backend status.")
-    );
-  }finally{
-    button.disabled=false;
-    button.textContent="↻ REFRESH";
-  }
-}
-
-function loadSettings(){
-  $("apiBase").value=localStorage.getItem(STORAGE_KEY)||"";
-}
-
-$("saveApi").addEventListener("click",async()=>{
-  const value=$("apiBase").value.trim();
-
-  if(value){
-    try{
-      const url=new URL(value);
-      if(!["http:","https:"].includes(url.protocol))throw new Error();
-    }catch{
-      alert("Enter a valid HTTP or HTTPS backend URL.");
-      return;
+      return result && result.status === "fulfilled"
+        ? result.value
+        : null;
     }
+
+    state.system = valueAt(0);
+
+    const datasetResponse = valueAt(1);
+
+    state.datasets = Array.isArray(datasetResponse?.datasets)
+      ? datasetResponse.datasets
+      : [];
+
+    state.storageHealth = valueAt(2);
+
+    const engines = {};
+
+    ENGINE_DEFINITIONS.forEach((definition, index) => {
+      engines[definition.key] = valueAt(index + 3);
+    });
+
+    state.engines = engines;
+
+    const openapi = valueAt(ENGINE_DEFINITIONS.length + 3);
+
+    if (openapi) {
+      state.routes = buildRoutes(openapi);
+      renderRoutes($("routeSearch").value);
+    } else {
+      state.routes = [];
+      renderRoutes("");
+    }
+
+    renderDatasetMetrics(state.datasets);
+
+    renderDatasets(
+      "overviewDatasetRows",
+      state.datasets
+    );
+
+    renderDatasets(
+      "datasetRows",
+      state.datasets
+    );
+
+    renderEngines(
+      "overviewEngines",
+      engines
+    );
+
+    renderEngines(
+      "allEngines",
+      engines
+    );
+
+    renderSystem(
+      state.system,
+      health,
+      state.storageHealth
+    );
+
+    $("docsLink").href = apiBase() + "/docs";
+
+    const failedRequests = requests.filter(
+      result => result.status === "rejected"
+    ).length;
+
+    if (failedRequests > 0) {
+      setConnection(
+        true,
+        "API CONNECTED · PARTIAL"
+      );
+
+      $("apiMetricNote").textContent =
+        failedRequests + " supporting requests did not respond";
+    }
+
+    $("lastUpdated").textContent =
+      "Last refreshed: " + new Date().toLocaleString();
+
+  } catch (error) {
+    console.error("PLAYBOY EA dashboard refresh:", error);
+
+    setConnection(false, "API UNAVAILABLE");
+
+    $("systemInfo").replaceChildren(
+      makeElement(
+        "div",
+        "empty",
+        "The backend could not be reached. Check the API URL and backend status."
+      )
+    );
+
+    $("overviewEngines").replaceChildren(
+      makeElement(
+        "div",
+        "empty",
+        "Backend unavailable. Analysis capabilities could not be retrieved."
+      )
+    );
+
+    $("allEngines").replaceChildren(
+      makeElement(
+        "div",
+        "empty",
+        "Backend unavailable. Analysis capabilities could not be retrieved."
+      )
+    );
+
+    $("validationNotice").className = "notice warning";
+    $("validationNotice").textContent =
+      "Backend health could not be confirmed: " + error.message;
+
+  } finally {
+    state.isRefreshing = false;
+    button.disabled = false;
+    button.textContent = "↻ REFRESH";
+  }
+}
+
+/* ============================================================
+   SETTINGS
+   ============================================================ */
+
+function loadSettings() {
+  $("apiBase").value =
+    localStorage.getItem(STORAGE_KEY) || "";
+}
+
+function validateApiUrl(value) {
+  if (!value) {
+    return "";
   }
 
-  localStorage.setItem(STORAGE_KEY,value);
+  const parsed = new URL(value);
+
+  if (!["http:", "https:"].includes(parsed.protocol)) {
+    throw new Error("Only HTTP and HTTPS URLs are supported.");
+  }
+
+  return value.replace(/\/+$/, "");
+}
+
+$("saveApi").addEventListener("click", async () => {
+  const value = $("apiBase").value.trim();
+
+  try {
+    const validated = validateApiUrl(value);
+
+    if (validated) {
+      localStorage.setItem(STORAGE_KEY, validated);
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+
+    $("settingsMessage").className = "notice success";
+    $("settingsMessage").textContent =
+      "API configuration saved. Connecting to the configured backend.";
+
+    await refresh();
+
+  } catch (error) {
+    $("settingsMessage").className = "notice warning";
+    $("settingsMessage").textContent =
+      "Invalid backend URL: " + error.message;
+  }
+});
+
+$("resetApi").addEventListener("click", async () => {
+  localStorage.removeItem(STORAGE_KEY);
+  $("apiBase").value = "";
+
+  $("settingsMessage").className = "notice success";
+  $("settingsMessage").textContent =
+    "The dashboard will now use the current website origin as its API base.";
+
   await refresh();
 });
 
-$("refreshButton").addEventListener("click",refresh);
-$("datasetRefresh").addEventListener("click",refresh);
+/* ============================================================
+   USER INTERACTIONS
+   ============================================================ */
+
+$("refreshButton").addEventListener("click", refresh);
+
+$("datasetRefresh").addEventListener("click", refresh);
+
+$("routeSearch").addEventListener("input", event => {
+  renderRoutes(event.target.value);
+});
+
+/* ============================================================
+   INITIALISATION
+   ============================================================ */
 
 loadSettings();
+
 refresh();
 </script>
 </body>
