@@ -1,16 +1,19 @@
 """
 PLAYBOY EA - Historical Strategy Evaluation API
-Version: 1.0.0
+Version: 1.1.0
 
-Provides an API for evaluating externally supplied historical
-exposure events across chronological walk-forward test windows.
+Historical walk-forward strategy evaluation.
 
-Uses stored historical market data and the existing
-strategy evaluation and backtesting engines.
+Uses:
+    - Persistent historical market storage.
+    - Historical exposure events.
+    - Walk-forward validation.
+    - Historical backtesting.
+    - Configurable simulation costs.
 
-No signal generation.
-No broker connectivity.
+Historical research only.
 No live market feed.
+No broker connectivity.
 No real-money execution.
 """
 
@@ -37,9 +40,7 @@ from backend.core.strategy_evaluation import (
     evaluate_walk_forward_strategy,
 )
 
-from backend.core.walk_forward import (
-    WalkForwardConfig,
-)
+from backend.core.walk_forward import WalkForwardConfig
 
 from backend.core.market_data import SUPPORTED_TIMEFRAMES
 
@@ -51,7 +52,7 @@ from backend.storage_api import get_store
 # ============================================================
 
 API_NAME = "PLAYBOY EA Historical Strategy Evaluation API"
-API_VERSION = "1.0.0"
+API_VERSION = "1.1.0"
 
 MAX_EXPOSURE_EVENTS = 50_000
 
@@ -76,7 +77,7 @@ class ExposureEventInput(BaseModel):
     Externally supplied historical exposure event.
 
     signal_index:
-        Full historical candle index where the decision
+        Full historical candle index at which the decision
         is considered known.
 
     target_position:
@@ -87,11 +88,13 @@ class ExposureEventInput(BaseModel):
 
     signal_index: int = Field(
         ge=0,
+        strict=True,
     )
 
     target_position: int = Field(
         ge=-1,
         le=1,
+        strict=True,
     )
 
     class Config:
@@ -99,7 +102,7 @@ class ExposureEventInput(BaseModel):
 
 
 class StrategyEvaluationRequest(BaseModel):
-    """Historical strategy evaluation configuration."""
+    """Configuration for historical strategy evaluation."""
 
     symbol: str = Field(
         min_length=3,
@@ -116,18 +119,23 @@ class StrategyEvaluationRequest(BaseModel):
         max_items=MAX_EXPOSURE_EVENTS,
     )
 
-    # Walk-forward configuration.
+    # --------------------------------------------------------
+    # Walk-forward configuration
+    # --------------------------------------------------------
 
     train_size: int = Field(
         ge=1,
+        strict=True,
     )
 
     validation_size: int = Field(
         ge=1,
+        strict=True,
     )
 
     test_size: int = Field(
-        ge=1,
+        ge=2,
+        strict=True,
     )
 
     step_size: Optional[int] = Field(
@@ -138,6 +146,7 @@ class StrategyEvaluationRequest(BaseModel):
     gap_size: int = Field(
         default=0,
         ge=0,
+        strict=True,
     )
 
     mode: str = Field(
@@ -146,7 +155,9 @@ class StrategyEvaluationRequest(BaseModel):
         max_length=20,
     )
 
-    # Historical data window.
+    # --------------------------------------------------------
+    # Historical data selection
+    # --------------------------------------------------------
 
     start_timestamp: Optional[str] = Field(
         default=None,
@@ -158,7 +169,9 @@ class StrategyEvaluationRequest(BaseModel):
         max_length=64,
     )
 
-    # Hypothetical backtesting configuration.
+    # --------------------------------------------------------
+    # Hypothetical backtesting configuration
+    # --------------------------------------------------------
 
     initial_equity: float = Field(
         default=10_000.0,
@@ -200,7 +213,7 @@ class StrategyEvaluationRequest(BaseModel):
 # ============================================================
 
 def _normalise_symbol(symbol: str) -> str:
-    """Validate and normalise an instrument symbol."""
+    """Validate and normalise a financial instrument symbol."""
 
     if not isinstance(symbol, str):
         raise HTTPException(
@@ -220,7 +233,7 @@ def _normalise_symbol(symbol: str) -> str:
 
 
 def _normalise_timeframe(timeframe: str) -> str:
-    """Validate and normalise a supported timeframe."""
+    """Validate a supported historical timeframe."""
 
     if not isinstance(timeframe, str):
         raise HTTPException(
@@ -249,12 +262,7 @@ def _load_historical_candles(
     start_timestamp: Optional[str],
     end_timestamp: Optional[str],
 ):
-    """
-    Retrieve historical candles in chronological order.
-
-    The endpoint reads from persistent historical storage.
-    It does not request or subscribe to a live market feed.
-    """
+    """Retrieve historical candles from persistent storage."""
 
     try:
         candles = get_store().fetch_candles(
@@ -280,14 +288,12 @@ def _load_historical_candles(
         RuntimeError,
     ) as exc:
         logger.exception(
-            "Could not retrieve historical data for evaluation."
+            "Historical data retrieval failed."
         )
 
         raise HTTPException(
             status_code=503,
-            detail=(
-                "Historical market data is temporarily unavailable."
-            ),
+            detail="Historical market data is unavailable.",
         ) from exc
 
     if not candles:
@@ -303,23 +309,28 @@ def _load_historical_candles(
         raise HTTPException(
             status_code=413,
             detail=(
-                "The requested historical dataset exceeds "
-                f"{MAX_EVALUATION_CANDLES} candles. "
-                "Narrow the timestamp range."
+                "Historical dataset exceeds the "
+                f"{MAX_EVALUATION_CANDLES} candle limit."
             ),
+        )
+
+    if len(candles) < 2:
+        raise HTTPException(
+            status_code=422,
+            detail="At least two historical candles are required.",
         )
 
     return candles
 
 
 # ============================================================
-# EVENT CONVERSION
+# EXPOSURE EVENT CONVERSION
 # ============================================================
 
 def _convert_events(
     rows: List[ExposureEventInput],
 ) -> List[ExposureEvent]:
-    """Convert validated API events into engine event objects."""
+    """Convert validated API records to engine events."""
 
     if not isinstance(rows, list) or not rows:
         raise ValueError(
@@ -328,12 +339,13 @@ def _convert_events(
 
     if len(rows) > MAX_EXPOSURE_EVENTS:
         raise ValueError(
-            f"Exposure event limit is {MAX_EXPOSURE_EVENTS}."
+            f"Maximum exposure event count is {MAX_EXPOSURE_EVENTS}."
         )
 
     events = []
 
     for row in rows:
+
         events.append(
             ExposureEvent(
                 signal_index=row.signal_index,
@@ -352,13 +364,20 @@ def _build_walk_forward_config(
     request: StrategyEvaluationRequest,
 ) -> WalkForwardConfig:
 
+    mode = request.mode.strip().lower()
+
+    if mode not in ("rolling", "expanding"):
+        raise ValueError(
+            "Walk-forward mode must be rolling or expanding."
+        )
+
     return WalkForwardConfig(
         train_size=request.train_size,
         validation_size=request.validation_size,
         test_size=request.test_size,
         step_size=request.step_size,
         gap_size=request.gap_size,
-        mode=request.mode,
+        mode=mode,
     )
 
 
@@ -381,7 +400,6 @@ def _build_backtest_config(
 
 @router.get("/capabilities")
 def strategy_evaluation_capabilities() -> dict:
-    """Describe historical strategy evaluation capabilities."""
 
     return {
         "api": API_NAME,
@@ -392,7 +410,9 @@ def strategy_evaluation_capabilities() -> dict:
 
         "status": "AVAILABLE",
 
-        "scope": "HISTORICAL_WALK_FORWARD_EVALUATION_ONLY",
+        "scope": (
+            "HISTORICAL_WALK_FORWARD_EVALUATION_ONLY"
+        ),
 
         "endpoint": (
             "POST /api/strategy-evaluation/walk-forward"
@@ -409,14 +429,15 @@ def strategy_evaluation_capabilities() -> dict:
         "features": [
             "rolling_walk_forward_evaluation",
             "expanding_walk_forward_evaluation",
-            "chronological_training_validation_and_test_splits",
+            "chronological_training_validation_test_splits",
             "embargo_gap_support",
             "non_overlapping_test_windows",
             "historical_exposure_event_validation",
             "test_fold_backtesting",
             "fold_level_performance_statistics",
             "pooled_test_trade_statistics",
-            "spread_slippage_and_commission_assumptions",
+            "spread_and_slippage_assumptions",
+            "commission_assumptions",
             "excluded_event_accounting",
         ],
 
@@ -424,6 +445,8 @@ def strategy_evaluation_capabilities() -> dict:
             "rolling",
             "expanding",
         ],
+
+        "minimum_test_candles": 2,
 
         "maximum_historical_candles": (
             MAX_EVALUATION_CANDLES
@@ -436,13 +459,13 @@ def strategy_evaluation_capabilities() -> dict:
         "limitations": [
             "Exposure events must be supplied externally.",
             "The API does not generate strategy signals.",
-            "The API cannot independently prove event generation is free of look-ahead bias.",
+            "Event generation cannot independently be proven free of look-ahead bias.",
             "Only walk-forward testing windows are backtested.",
-            "Training and validation windows are not included in test performance.",
-            "Each fold begins with independent virtual equity.",
+            "Training and validation windows are excluded from test performance.",
+            "Each fold starts with independent virtual equity.",
             "Fold results are not compounded into one account.",
             "Historical results do not establish future performance.",
-            "No broker connection or real order execution is available.",
+            "No broker connection or live execution is available.",
         ],
 
         "live_market_feed": False,
@@ -460,14 +483,12 @@ def evaluate_historical_strategy(
     request: StrategyEvaluationRequest,
 ) -> dict:
     """
-    Evaluate externally supplied exposure events across
-    chronological historical test windows.
+    Evaluate supplied historical exposure events on
+    chronological walk-forward test windows.
 
-    The endpoint never generates exposure events.
+    The API does not generate trading signals.
 
-    It loads stored candles, validates the event records,
-    constructs the walk-forward configuration, and invokes
-    the historical strategy evaluation engine.
+    The backtesting engine applies events at the next candle open.
     """
 
     symbol = _normalise_symbol(
@@ -517,14 +538,14 @@ def evaluate_historical_strategy(
 
     except Exception as exc:
         logger.exception(
-            "Unexpected historical strategy evaluation error."
+            "Unexpected strategy evaluation error."
         )
 
         raise HTTPException(
             status_code=500,
             detail=(
                 "Historical strategy evaluation encountered "
-                "an unexpected internal error."
+                "an internal error."
             ),
         ) from exc
 
