@@ -1,10 +1,9 @@
-
 """
 PLAYBOY EA - FastAPI Application
-Version: 2.2.0
+Version: 2.3.0
 
 Historical market analysis, persistent historical data storage,
-and offline paper execution API.
+offline paper execution, and historical performance analytics.
 
 No live trading execution.
 No broker connectivity.
@@ -30,8 +29,8 @@ from backend.core.market_data import (
 )
 
 from backend.storage_api import router as storage_router
-
 from backend.paper_api import router as paper_router
+from backend.analytics_api import router as analytics_router
 
 
 # ============================================================
@@ -39,7 +38,7 @@ from backend.paper_api import router as paper_router
 # ============================================================
 
 APP_NAME = "PLAYBOY EA"
-APP_VERSION = "2.2.0"
+APP_VERSION = "2.3.0"
 
 MAX_CANDLES_PER_SERIES = 50_000
 MAX_ADDITIONAL_TIMEFRAMES = 8
@@ -212,7 +211,8 @@ app = FastAPI(
     title=APP_NAME,
     description=(
         "Historical market analysis, persistent historical "
-        "data storage and offline paper execution API. "
+        "data storage, offline paper execution, and historical "
+        "performance analytics. "
         "No live broker connectivity or real-money execution."
     ),
     version=APP_VERSION,
@@ -225,6 +225,9 @@ app.include_router(storage_router)
 
 # Register historical paper execution.
 app.include_router(paper_router)
+
+# Register historical performance analytics.
+app.include_router(analytics_router)
 
 
 # ============================================================
@@ -296,7 +299,6 @@ def _convert_candles(
         )
 
     candles = [
-
         Candle(
             symbol=symbol,
             timeframe=timeframe,
@@ -307,7 +309,6 @@ def _convert_candles(
             close=row.close,
             volume=row.volume,
         )
-
         for row in rows
     ]
 
@@ -421,15 +422,12 @@ def _convert_additional_market_data(
 def home():
 
     return {
-
         "system": APP_NAME,
-
         "status": "API_AVAILABLE",
-
         "version": APP_VERSION,
 
         "mode": (
-            "HISTORICAL_ANALYSIS_AND_PAPER_SIMULATION"
+            "HISTORICAL_ANALYSIS_PAPER_SIMULATION_AND_ANALYTICS"
         ),
 
         "markets": SUPPORTED_MARKETS,
@@ -441,11 +439,10 @@ def home():
         "storage": "SQLITE_HISTORICAL_STORAGE",
 
         "paper_execution": True,
+        "performance_analytics": True,
 
         "live_market_feed": False,
-
         "live_execution": False,
-
         "broker_connection": False,
 
         "timeframes": SUPPORTED_TIMEFRAME_LIST,
@@ -456,20 +453,17 @@ def home():
 def health():
 
     return {
-
         "status": "HEALTHY",
-
         "application": APP_NAME,
-
         "version": APP_VERSION,
 
         "api_available": True,
-
         "historical_analysis": True,
-
         "paper_execution_api": True,
+        "performance_analytics_api": True,
 
         "live_execution": False,
+        "broker_connection": False,
     }
 
 
@@ -477,11 +471,8 @@ def health():
 def system_status():
 
     return {
-
         "engine": APP_NAME,
-
         "version": APP_VERSION,
-
         "status": "API_AVAILABLE",
 
         "analysis_engine": (
@@ -500,14 +491,16 @@ def system_status():
             "ROUTER_REGISTERED"
         ),
 
+        "performance_analytics_api": (
+            "ROUTER_REGISTERED_NOT_FULLY_VALIDATED"
+        ),
+
         "market_data_source": (
             "CLIENT_SUPPLIED_HISTORICAL_CANDLES"
         ),
 
         "live_market_feed": False,
-
         "live_execution": False,
-
         "broker_connection": False,
 
         "full_validation": (
@@ -520,7 +513,6 @@ def system_status():
 def markets():
 
     return {
-
         "supported_markets": SUPPORTED_MARKETS,
 
         "supported_timeframes": (
@@ -532,7 +524,6 @@ def markets():
         ),
 
         "live_market_feed": False,
-
         "live_execution": False,
     }
 
@@ -545,48 +536,29 @@ def markets():
 def analysis_capabilities():
 
     return {
-
         "scope": "HISTORICAL_ANALYSIS_ONLY",
 
         "analysis_groups": [
-
             "data_quality",
-
             "technical_indicators_and_market_structure",
-
             "smart_money_concepts",
-
             "ict_historical_context",
-
             "fibonacci",
-
             "multi_timeframe_context",
-
             "candlestick_patterns",
-
             "momentum_divergence",
-
             "market_regime",
-
             "support_resistance",
-
             "volume_analysis",
-
             "market_sessions",
-
             "market_statistics",
-
             "cross_market_correlation_optional",
         ],
 
         "required_input": [
-
             "symbol",
-
             "timeframe",
-
             "candles",
-
             "liquidity_tolerance",
         ],
 
@@ -603,7 +575,6 @@ def analysis_capabilities():
         ),
 
         "live_execution": False,
-
         "trade_instructions": False,
 
         "machine_learning_status": (
@@ -663,7 +634,6 @@ def historical_analysis(
 
         # Configure analysis engines.
         config = HistoricalAnalysisConfig(
-
             liquidity_tolerance=(
                 request.liquidity_tolerance
             ),
@@ -673,7 +643,6 @@ def historical_analysis(
             ),
 
             left_bars=request.left_bars,
-
             right_bars=request.right_bars,
 
             minimum_touches=(
@@ -733,24 +702,17 @@ def historical_analysis(
 def api_information():
 
     return {
-
         "application": APP_NAME,
-
         "version": APP_VERSION,
-
         "status": "API_AVAILABLE",
 
         "available_api_groups": [
-
             "system",
-
             "markets",
-
             "analysis",
-
             "storage",
-
             "paper_execution",
+            "performance_analytics",
         ],
 
         "documentation": "/docs",
@@ -760,7 +722,6 @@ def api_information():
         ),
 
         "paper_execution_endpoints": {
-
             "capabilities": (
                 "GET /api/paper/capabilities"
             ),
@@ -768,10 +729,31 @@ def api_information():
             "simulate": (
                 "POST /api/paper/simulate"
             ),
+
+            "history_list": (
+                "GET /api/paper/history"
+            ),
+
+            "history_detail": (
+                "GET /api/paper/history/{run_id}"
+            ),
+        },
+
+        "performance_analytics_endpoints": {
+            "capabilities": (
+                "GET /api/paper/analytics/capabilities"
+            ),
+
+            "single_run": (
+                "GET /api/paper/analytics/{run_id}"
+            ),
+
+            "compare_runs": (
+                "GET /api/paper/analytics/compare"
+            ),
         },
 
         "storage_endpoints": {
-
             "health": (
                 "/api/storage/health"
             ),
@@ -794,9 +776,7 @@ def api_information():
         },
 
         "live_market_feed": False,
-
         "live_execution": False,
-
         "broker_connection": False,
 
         "scope": (
