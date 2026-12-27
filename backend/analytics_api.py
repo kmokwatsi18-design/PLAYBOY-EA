@@ -1,14 +1,9 @@
 """
 PLAYBOY EA - Historical Performance Analytics API
-Version: 1.0.0
+Version: 1.0.1
 
-Provides descriptive analytics for completed historical
-paper simulations stored in the persistent simulation history.
-
-No broker connectivity.
-No live market feed.
-No real-money execution.
-No trade recommendations.
+Descriptive analytics for completed historical paper simulations.
+No broker connectivity, live market feed, or real-money execution.
 """
 
 from __future__ import annotations
@@ -31,12 +26,8 @@ from backend.core.performance_analytics import (
 from backend.paper_api import get_history_store
 
 
-# ============================================================
-# CONFIGURATION
-# ============================================================
-
 API_NAME = "PLAYBOY EA Historical Performance Analytics API"
-API_VERSION = "1.0.0"
+API_VERSION = "1.0.1"
 
 RUN_ID_PATTERN = re.compile(r"^[a-fA-F0-9]{32}$")
 
@@ -48,13 +39,7 @@ router = APIRouter(
 )
 
 
-# ============================================================
-# VALIDATION
-# ============================================================
-
 def _normalise_run_id(run_id: str) -> str:
-    """Validate and normalise a saved simulation ID."""
-
     if not isinstance(run_id, str):
         raise HTTPException(
             status_code=422,
@@ -75,13 +60,7 @@ def _normalise_run_id(run_id: str) -> str:
     return value.lower()
 
 
-# ============================================================
-# HISTORY ACCESS
-# ============================================================
-
 def _load_saved_run(run_id: str) -> dict:
-    """Retrieve one persisted historical paper simulation."""
-
     try:
         result = get_history_store().get_run(run_id)
 
@@ -105,10 +84,7 @@ def _load_saved_run(run_id: str) -> dict:
 
         raise HTTPException(
             status_code=503,
-            detail=(
-                "Simulation history is temporarily "
-                "unavailable."
-            ),
+            detail="Simulation history is temporarily unavailable.",
         ) from exc
 
     if result is None:
@@ -129,26 +105,15 @@ def _load_saved_run(run_id: str) -> dict:
 
         raise HTTPException(
             status_code=500,
-            detail=(
-                "The stored simulation record has "
-                "an invalid internal structure."
-            ),
+            detail="The stored simulation record is invalid.",
         )
 
     return result
 
 
-# ============================================================
-# ANALYTICS ERROR HANDLING
-# ============================================================
-
 def _analyse_saved_record(saved_record: dict) -> dict:
-    """Run descriptive analytics on one saved simulation."""
-
     try:
-        return analyse_simulation_performance(
-            saved_record
-        )
+        return analyse_simulation_performance(saved_record)
 
     except (ValueError, TypeError, KeyError) as exc:
         logger.exception(
@@ -165,24 +130,18 @@ def _analyse_saved_record(saved_record: dict) -> dict:
 
 
 # ============================================================
-# ANALYTICS CAPABILITIES
+# CAPABILITIES
 # ============================================================
 
 @router.get("/capabilities")
 def analytics_capabilities() -> dict:
-    """Describe the available historical analytics features."""
-
     return {
         "api": API_NAME,
         "api_version": API_VERSION,
-
         "engine": ANALYTICS_ENGINE_NAME,
         "engine_version": ANALYTICS_ENGINE_VERSION,
-
         "status": "AVAILABLE",
-
         "scope": "HISTORICAL_PAPER_ANALYTICS_ONLY",
-
         "endpoints": {
             "capabilities": (
                 "GET /api/paper/analytics/capabilities"
@@ -194,7 +153,6 @@ def analytics_capabilities() -> dict:
                 "GET /api/paper/analytics/compare"
             ),
         },
-
         "features": [
             "historical_trade_statistics",
             "win_and_loss_rates",
@@ -211,9 +169,7 @@ def analytics_capabilities() -> dict:
             "order_execution_summary",
             "saved_simulation_comparison",
         ],
-
         "comparison_limit": MAX_COMPARISON_REPORTS,
-
         "limitations": [
             "Descriptive historical analysis only.",
             "No future performance prediction.",
@@ -222,44 +178,6 @@ def analytics_capabilities() -> dict:
             "No broker connectivity.",
             "No live order execution.",
         ],
-
-        "live_execution_enabled": False,
-        "broker_connected": False,
-    }
-
-
-# ============================================================
-# ANALYSE ONE SAVED SIMULATION
-# ============================================================
-
-@router.get("/{run_id}")
-def analyse_saved_simulation(run_id: str) -> dict:
-    """
-    Analyse one completed historical paper simulation.
-
-    The run must already exist in persistent simulation history.
-    """
-
-    normalised_id = _normalise_run_id(run_id)
-
-    saved_record = _load_saved_run(
-        normalised_id
-    )
-
-    analytics = _analyse_saved_record(
-        saved_record
-    )
-
-    return {
-        "status": "SUCCESS",
-
-        "api": API_NAME,
-        "api_version": API_VERSION,
-
-        "history": saved_record["history"],
-
-        "analytics": analytics,
-
         "live_execution_enabled": False,
         "broker_connected": False,
     }
@@ -267,6 +185,7 @@ def analyse_saved_simulation(run_id: str) -> dict:
 
 # ============================================================
 # COMPARE SAVED SIMULATIONS
+# IMPORTANT: This static route must precede /{run_id}.
 # ============================================================
 
 @router.get("/compare")
@@ -280,17 +199,6 @@ def compare_saved_simulations(
         ),
     ),
 ) -> dict:
-    """
-    Compare descriptive statistics from saved simulations.
-
-    Example:
-
-        /api/paper/analytics/compare
-            ?run_ids=ID_ONE
-            &run_ids=ID_TWO
-
-    The comparison does not rank strategies or forecast results.
-    """
 
     if not 2 <= len(run_ids) <= MAX_COMPARISON_REPORTS:
         raise HTTPException(
@@ -309,10 +217,7 @@ def compare_saved_simulations(
     if len(set(normalised_ids)) != len(normalised_ids):
         raise HTTPException(
             status_code=422,
-            detail=(
-                "Duplicate simulation IDs are not allowed "
-                "in a comparison."
-            ),
+            detail="Duplicate simulation IDs are not allowed.",
         )
 
     saved_records = [
@@ -340,28 +245,45 @@ def compare_saved_simulations(
 
     return {
         "status": "SUCCESS",
-
         "api": API_NAME,
         "api_version": API_VERSION,
-
         "selected_run_ids": normalised_ids,
-
         "comparison": comparison,
-
         "live_execution_enabled": False,
         "broker_connected": False,
     }
 
 
 # ============================================================
-# MODULE EXPORTS
+# ANALYSE ONE SAVED SIMULATION
+# Keep this dynamic route after the static routes.
 # ============================================================
+
+@router.get("/{run_id}")
+def analyse_saved_simulation(run_id: str) -> dict:
+
+    normalised_id = _normalise_run_id(run_id)
+
+    saved_record = _load_saved_run(normalised_id)
+
+    analytics = _analyse_saved_record(saved_record)
+
+    return {
+        "status": "SUCCESS",
+        "api": API_NAME,
+        "api_version": API_VERSION,
+        "history": saved_record["history"],
+        "analytics": analytics,
+        "live_execution_enabled": False,
+        "broker_connected": False,
+    }
+
 
 __all__ = [
     "router",
     "API_NAME",
     "API_VERSION",
     "analytics_capabilities",
-    "analyse_saved_simulation",
     "compare_saved_simulations",
+    "analyse_saved_simulation",
 ]
