@@ -1,1494 +1,311 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#070b16">
-  <title>PLAYBOY EA — Historical Data Import</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-  <style>
-    :root {
-      --bg: #070b16;
-      --panel: #0d1629;
-      --panel2: #111e35;
-      --blue: #2685ff;
-      --cyan: #35d5ff;
-      --text: #edf4ff;
-      --muted: #8496b5;
-      --line: rgba(133,169,225,.14);
-      --green: #35d49a;
-      --red: #ff617d;
-      --shadow: 0 18px 55px rgba(0,0,0,.28);
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      color: var(--text);
-      background:
-        radial-gradient(ellipse at 75% -10%, rgba(38,133,255,.17), transparent 38%),
-        var(--bg);
-      font-family: "DM Sans", system-ui, sans-serif;
-    }
-
-    button, input, select {
-      font: inherit;
-    }
-
-    button {
-      cursor: pointer;
-    }
-
-    .shell {
-      width: min(1450px, 100%);
-      margin: auto;
-      padding: 24px;
-    }
-
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 22px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand-mark {
-      width: 44px;
-      height: 44px;
-      display: grid;
-      place-items: center;
-      border-radius: 13px;
-      background: linear-gradient(140deg,#43b6ff,#1554d9);
-      box-shadow: 0 0 27px rgba(38,133,255,.34);
-      font-size: 21px;
-      font-weight: 950;
-    }
-
-    .brand-name {
-      font-size: 14px;
-      font-weight: 950;
-      letter-spacing: 1.4px;
-    }
-
-    .brand-caption {
-      color: var(--muted);
-      font-size: 9px;
-      letter-spacing: 2px;
-      margin-top: 5px;
-    }
-
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      flex-wrap: wrap;
-    }
-
-    .button {
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 11px 15px;
-      color: var(--text);
-      background: #142442;
-      font-size: 10px;
-      font-weight: 900;
-      letter-spacing: .6px;
-      text-decoration: none;
-      display: inline-flex;
-      justify-content: center;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .button.primary {
-      border: 0;
-      background: linear-gradient(120deg,#258dff,#1554d9);
-      box-shadow: 0 6px 20px rgba(38,133,255,.24);
-    }
-
-    .button:disabled {
-      opacity: .5;
-      cursor: not-allowed;
-    }
-
-    .hero {
-      padding: 30px;
-      border: 1px solid rgba(66,142,255,.24);
-      border-radius: 16px;
-      background:
-        radial-gradient(circle at 87% 25%,rgba(40,133,255,.25),transparent 30%),
-        linear-gradient(115deg,#101e39,#0b1428 60%,#10244a);
-      box-shadow: var(--shadow);
-      margin-bottom: 18px;
-    }
-
-    .eyebrow {
-      color: var(--cyan);
-      font-size: 9px;
-      font-weight: 950;
-      letter-spacing: 2.5px;
-    }
-
-    h1 {
-      margin: 13px 0 9px;
-      font-size: clamp(26px,4vw,39px);
-      letter-spacing: -1.3px;
-    }
-
-    .hero p {
-      max-width: 720px;
-      color: #9eafcb;
-      font-size: 12px;
-      line-height: 1.8;
-      margin: 0;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: minmax(0,1fr) minmax(280px,.75fr);
-      gap: 16px;
-      align-items: start;
-    }
-
-    .panel {
-      min-width: 0;
-      padding: 20px;
-      border: 1px solid var(--line);
-      border-radius: 13px;
-      background: linear-gradient(145deg,rgba(15,26,46,.97),rgba(9,16,30,.97));
-      box-shadow: var(--shadow);
-      margin-bottom: 16px;
-    }
-
-    .panel-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 17px;
-    }
-
-    .panel-head h2 {
-      margin: 0;
-      font-size: 12px;
-      letter-spacing: .5px;
-    }
-
-    .panel-tag {
-      color: var(--cyan);
-      font-size: 8px;
-      font-weight: 950;
-      letter-spacing: 1.4px;
-    }
-
-    .field {
-      margin-bottom: 15px;
-    }
-
-    .field label {
-      display: block;
-      color: #8799b8;
-      font-size: 9px;
-      font-weight: 900;
-      letter-spacing: 1.2px;
-      margin-bottom: 8px;
-    }
-
-    .field input,
-    .field select {
-      width: 100%;
-      height: 43px;
-      padding: 0 12px;
-      color: var(--text);
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: #080f1d;
-      outline: none;
-      font-size: 11px;
-    }
-
-    .field input:focus,
-    .field select:focus {
-      border-color: var(--blue);
-    }
-
-    .dropzone {
-      display: grid;
-      place-items: center;
-      min-height: 180px;
-      padding: 22px;
-      border: 1px dashed rgba(75,151,255,.45);
-      border-radius: 12px;
-      background:
-        linear-gradient(rgba(38,133,255,.035) 1px,transparent 1px),
-        linear-gradient(90deg,rgba(38,133,255,.035) 1px,transparent 1px),
-        rgba(10,20,38,.72);
-      background-size: 25px 25px;
-      text-align: center;
-      transition: .2s;
-    }
-
-    .dropzone.dragover {
-      border-color: var(--cyan);
-      background-color: rgba(38,133,255,.12);
-    }
-
-    .drop-icon {
-      color: var(--cyan);
-      font-size: 32px;
-      margin-bottom: 8px;
-    }
-
-    .drop-title {
-      font-size: 12px;
-      font-weight: 900;
-    }
-
-    .drop-subtitle {
-      color: var(--muted);
-      font-size: 10px;
-      line-height: 1.7;
-      margin-top: 7px;
-    }
-
-    .file-name {
-      color: var(--cyan);
-      font-size: 10px;
-      margin-top: 10px;
-      overflow-wrap: anywhere;
-    }
-
-    .hint {
-      color: var(--muted);
-      font-size: 10px;
-      line-height: 1.8;
-      margin-top: 12px;
-    }
-
-    .requirements {
-      display: grid;
-      gap: 10px;
-    }
-
-    .requirement {
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-      padding: 11px;
-      border: 1px solid rgba(255,255,255,.045);
-      border-radius: 8px;
-      background: rgba(255,255,255,.025);
-    }
-
-    .requirement-icon {
-      color: var(--cyan);
-      font-size: 13px;
-      font-weight: 900;
-    }
-
-    .requirement-title {
-      font-size: 10px;
-      font-weight: 900;
-    }
-
-    .requirement-copy {
-      color: var(--muted);
-      font-size: 9px;
-      line-height: 1.7;
-      margin-top: 4px;
-    }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(3,minmax(0,1fr));
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    .stat {
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 13px;
-      background: linear-gradient(145deg,#101e36,#0b1425);
-      min-width: 0;
-    }
-
-    .stat-label {
-      color: var(--muted);
-      font-size: 8px;
-      font-weight: 900;
-      letter-spacing: 1px;
-    }
-
-    .stat-value {
-      font-size: 19px;
-      font-weight: 950;
-      margin-top: 8px;
-      overflow-wrap: anywhere;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      min-width: 650px;
-      border-collapse: collapse;
-    }
-
-    th {
-      padding: 12px 10px;
-      color: #778ba9;
-      font-size: 8px;
-      font-weight: 900;
-      letter-spacing: 1px;
-      text-align: left;
-      border-bottom: 1px solid var(--line);
-    }
-
-    td {
-      padding: 11px 10px;
-      color: #c8d5e9;
-      font-size: 10px;
-      border-bottom: 1px solid rgba(255,255,255,.045);
-    }
-
-    tbody tr:hover {
-      background: rgba(38,133,255,.045);
-    }
-
-    .empty {
-      text-align: center;
-      color: var(--muted);
-      padding: 24px;
-      font-size: 10px;
-    }
-
-    .message {
-      padding: 12px 14px;
-      margin-top: 14px;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      background: #0a1425;
-      color: #9aacc8;
-      font-size: 10px;
-      line-height: 1.8;
-      overflow-wrap: anywhere;
-    }
-
-    .message.success {
-      color: #79e6bd;
-      border-color: rgba(53,212,154,.3);
-      background: rgba(53,212,154,.07);
-    }
-
-    .message.error {
-      color: #ff9aab;
-      border-color: rgba(255,97,125,.3);
-      background: rgba(255,97,125,.07);
-    }
-
-    .progress-track {
-      height: 6px;
-      border-radius: 20px;
-      margin-top: 12px;
-      overflow: hidden;
-      background: #1b2a43;
-    }
-
-    .progress-bar {
-      width: 0;
-      height: 100%;
-      border-radius: inherit;
-      background: linear-gradient(90deg,#258dff,#35d5ff);
-      transition: width .2s;
-    }
-
-    .footer {
-      padding: 20px 2px;
-      color: #687e9f;
-      font-size: 9px;
-      line-height: 1.8;
-    }
-
-    @media(max-width:950px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media(max-width:600px) {
-      .shell {
-        padding: 13px;
-      }
-
-      .topbar {
-        align-items: flex-start;
-        flex-direction: column;
-      }
-
-      .hero {
-        padding: 21px;
-      }
-
-      .panel {
-        padding: 15px;
-      }
-
-      .stats {
-        grid-template-columns: 1fr 1fr;
-      }
-
-      .stats .stat:last-child {
-        grid-column: span 2;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04050d">
+<title>PLAYBOY EA — Historical Data Import</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#04050d;--muted:#8f9fc2;--line:rgba(150,170,255,.14);--cyan:#54d4ff;--green:#35d49a;--red:#ff617d;--amber:#ffc978;--glow:linear-gradient(120deg,#00c8ff,#5b5cff,#b45cff)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:#edf4ff;font:14px/1.55 "DM Sans",system-ui,sans-serif;background:var(--bg)}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;background:radial-gradient(35% 30% at 75% 20%,rgba(124,92,255,.3),transparent),radial-gradient(35% 30% at 20% 55%,rgba(0,200,255,.18),transparent);animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(4%,-3%) scale(1.08)}}@keyframes in{from{opacity:0;transform:translateY(10px)}}
+a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit}button{cursor:pointer}
+header,nav,main{max-width:1080px;margin:auto}
+header{display:flex;align-items:center;gap:12px;padding:16px}header div:nth-child(2){flex:1;line-height:1.3}header b{letter-spacing:2px}
+.logo{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:var(--glow);font-weight:900;font-size:20px}
+#conn{display:block;font-size:10px;font-weight:700}
+nav{display:flex;gap:4px;padding:6px;border:1px solid var(--line);border-radius:18px;background:rgba(10,13,30,.92);backdrop-filter:blur(16px)}
+nav button{flex:1;padding:9px 4px;border:0;border-radius:13px;background:none;color:var(--muted);font-size:12px;font-weight:700}
+nav button.on{color:#fff;background:var(--glow)}
+main{padding:14px}section{animation:in .35s ease}
+.card{display:block;min-width:0;padding:18px;margin-bottom:14px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(160deg,rgba(26,34,72,.85),rgba(9,12,28,.9));box-shadow:0 18px 45px rgba(0,0,0,.35)}
+.hero{padding:24px;border-color:rgba(130,140,255,.4)}
+h1{margin:4px 0 18px;font-size:clamp(28px,7vw,46px);line-height:1.1}h3,summary{margin:0 0 12px;font-size:12px;font-weight:900;letter-spacing:1.5px;color:var(--cyan)}summary{margin:0;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.stats div{padding:12px 4px;border-radius:16px;background:rgba(255,255,255,.05)}.stats b{display:block;font-size:clamp(17px,5vw,28px)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.tiles>*{padding:14px 2px;margin:0;border:1px solid var(--line);border-radius:18px;background:rgba(20,26,56,.8);text-align:center;font-size:11px;font-weight:700}.tiles i{display:block;font:24px/1.4 system-ui;color:var(--cyan)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.muted,small{color:var(--muted);font-size:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.pill{flex-shrink:0;padding:4px 10px;border-radius:20px;background:#1d2545;color:var(--muted);font-size:10px;font-weight:900}
+.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--amber)}
+.bar{height:6px;margin:5px 0 12px;border-radius:9px;background:var(--glow)}.track{margin-bottom:8px;border-radius:9px;background:#1b2242}.track .bar{margin:6px 0 0}
+input:not([type=checkbox]){width:100%;padding:12px;border-radius:13px;border:1px solid var(--line);background:#070a18;font-size:16px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#lots{display:block;margin:16px 0 8px;padding:18px;border-radius:16px;background:var(--glow);text-align:center;font-size:19px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.btn{display:inline-block;padding:10px 15px;border:1px solid var(--line);border-radius:12px;background:#151e40;font-weight:700;font-size:12px}.btn.main{border:0;background:var(--glow)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px 6px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:10px}
+footer{padding:10px 4px;color:var(--muted);font-size:11px;text-align:center}
+@media(max-width:700px){
+nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5}main{padding-bottom:100px}
+thead{display:none}tr{display:grid;grid-template-columns:1fr 1fr;padding:8px 0;border-bottom:1px solid var(--line)}td{border:0;padding:4px}td[colspan]{grid-column:1/-1}
+td:nth-child(3)::before{content:"Candles: "}td:nth-child(4)::before{content:"From: "}td:nth-child(5)::before{content:"To: "}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important}}
+nav a{flex:1;padding:9px 4px;border-radius:13px;text-align:center;color:var(--muted);font-size:12px;font-weight:700}nav a.on{color:#fff;background:var(--glow)}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+select{width:100%;padding:12px;border-radius:13px;border:1px solid var(--line);background:#070a18;color:#fff;font-size:16px}
+.drop{display:block;margin:12px 0;padding:28px 14px;border:2px dashed rgba(84,212,255,.45);border-radius:18px;text-align:center;overflow-wrap:anywhere;cursor:pointer}.drop.over{background:rgba(84,212,255,.12)}
+.msg{overflow-wrap:anywhere}.btn:disabled{opacity:.45}.wide{width:100%;padding:14px;font-size:14px}svg{display:block;width:100%;height:110px}
+@media(max-width:700px){td:nth-child(1){grid-column:1/-1;font-weight:700}td:nth-child(2)::before{content:"Open: "}td:nth-child(3)::before{content:"High: "}td:nth-child(4)::before{content:"Low: "}td:nth-child(5)::before{content:"Close: "}td:nth-child(6)::before{content:"Volume: "}}
+</style>
 </head>
-
 <body>
-  <main class="shell">
+<header><div class="logo">P</div><div><b>PLAYBOY EA</b><small id="caption" style="display:block">DATA IMPORTER</small></div></header>
+<nav><a href="index.html">◈ Home</a><a class="on" href="import.html">⇧ Import</a><a href="chart.html">⌁ Chart</a></nav>
+<main>
+<div class="card hero"><h1>Bring in your data.</h1><span class="muted">Every candle is checked on your device before anything is sent.</span></div>
+<fieldset id="fields">
+<div class="card"><h3>1 · CHOOSE YOUR FILE</h3>
+<div class="form">
+<label class="muted">Symbol<input id="symbol" maxlength="20" value="XAUUSD" autocomplete="off"></label>
+<label class="muted">Timeframe<select id="timeframe"></select></label>
+</div>
+<label class="drop" id="dropzone" for="csvFile"><b>⇧ Tap to choose a CSV</b><br><small id="fileName">No file selected</small></label>
+<input id="csvFile" type="file" accept=".csv,text/csv" hidden>
+<button class="btn" id="clearButton" type="button">Clear</button>
+<p class="msg muted" id="message">Maximum 30 MB and 50,000 candles.</p>
+</div>
+<details class="card"><summary>CSV FORMAT</summary><p class="muted">Columns: timestamp, open, high, low, close, and optionally volume. Oldest candle first, no duplicate times. Timestamps need a timezone, for example 2026-01-01T00:00:00Z.</p></details>
+<details class="card"><summary>BACKEND ADDRESS</summary><p><input id="apiBase" type="url" placeholder="Blank = this website"></p></details>
+</fieldset>
+<section id="review" hidden>
+<div class="card"><h3>2 · CHECK THE PREVIEW</h3>
+<p><b id="validCount"></b> valid candles<br><small id="range"></small></p>
+<svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-label="Closing prices"><polyline id="line" fill="none" stroke="#54d4ff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+<small>Closing prices (sampled). First 12 candles:</small>
+<table><thead><tr><th>TIME</th><th>OPEN</th><th>HIGH</th><th>LOW</th><th>CLOSE</th><th>VOLUME</th></tr></thead><tbody id="previewRows"></tbody></table>
+</div>
+</section>
+<div class="card"><h3>3 · IMPORT</h3>
+<p class="msg muted" id="importMessage">Choose a valid file to enable import.</p>
+<div class="track"><div class="bar" id="bar" style="width:0"></div></div>
+<p><button class="btn main wide" id="importButton" type="button" disabled>Import validated data</button></p>
+</div>
+<footer>Research and offline simulation only. Importing does not verify where the data came from or whether it is complete.</footer>
+</main>
 
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark">P</div>
-        <div>
-          <div class="brand-name">PLAYBOY EA</div>
-          <div class="brand-caption">HISTORICAL INTELLIGENCE TERMINAL</div>
-        </div>
-      </div>
+<script>
+"use strict";
+const STORAGE_KEY = "playboy_ea_api_base";
+const MAX_FILE_BYTES = 30 * 1024 * 1024;
+const MAX_CANDLES = 50000;
+const TIMEFRAMES = ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN"];
+const REQUIRED = ["timestamp", "open", "high", "low", "close"];
+const $ = id => document.getElementById(id);
+let selectedFile = null, candles = [], signature = "", run = 0, busy = false;
 
-      <div class="top-actions">
-        <a class="button" href="index.html">← DASHBOARD</a>
-        <a class="button" href="chart.html">OPEN CHART</a>
-      </div>
-    </header>
+const say = (id, text, tone = "muted") => { $(id).textContent = text; $(id).className = "msg " + tone; };
+const symbolValue = () => $("symbol").value.trim().toUpperCase();
+const currentSignature = () => [selectedFile?.name, selectedFile?.size, selectedFile?.lastModified, symbolValue(), $("timeframe").value].join("|");
 
-    <section class="hero">
-      <div class="eyebrow">HISTORICAL DATA INFRASTRUCTURE</div>
-      <h1>Historical Data Importer</h1>
-      <p>
-        Import historical OHLCV candle data into the PLAYBOY EA
-        database. Every file is checked before it is submitted to
-        storage. Only valid, chronological historical records are
-        accepted.
-      </p>
-    </section>
+function parseCSV(text) {
+  const records = [];
+  let row = [], field = "", quoted = false;
+  const endRow = () => {
+    row.push(field);
+    if (row.some(v => v.trim() !== "")) records.push(row);
+    row = []; field = "";
+  };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') field += c;
+      else if (text[i + 1] === '"') { field += '"'; i++; }
+      else quoted = false;
+    } else if (c === '"' && !field.length) quoted = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      endRow();
+      if (c === "\r" && text[i + 1] === "\n") i++;
+    } else field += c;
+  }
+  if (quoted) throw new Error("CSV contains an unclosed quoted field.");
+  endRow();
+  return records;
+}
 
-    <div class="grid">
+function parseAndValidate(text) {
+  const symbol = symbolValue(), timeframe = $("timeframe").value;
+  if (!/^[A-Z0-9][A-Z0-9._-]{2,19}$/.test(symbol))
+    throw new Error("Invalid symbol. Use 3–20 letters, digits, dots, underscores or hyphens.");
+  if (!TIMEFRAMES.includes(timeframe)) throw new Error("Unsupported timeframe.");
 
-      <section class="panel">
-        <div class="panel-head">
-          <h2>DATASET CONFIGURATION</h2>
-          <span class="panel-tag">IMPORT SETTINGS</span>
-        </div>
+  const records = parseCSV(text.replace(/^\uFEFF/, ""));
+  if (records.length < 2) throw new Error("The CSV must contain a header and at least one candle.");
+  const headers = records[0].map(h => h.trim().toLowerCase());
+  if (headers.some(h => !h)) throw new Error("CSV contains an empty column name.");
+  if (new Set(headers).size !== headers.length) throw new Error("CSV contains duplicate column names.");
+  const missing = REQUIRED.filter(h => !headers.includes(h));
+  if (missing.length) throw new Error("Missing required columns: " + missing.join(", "));
+  if (records.length - 1 > MAX_CANDLES) throw new Error("The file exceeds the 50,000 candle import limit.");
 
-        <div class="field">
-          <label for="symbol">INSTRUMENT SYMBOL</label>
-          <input
-            id="symbol"
-            type="text"
-            maxlength="20"
-            value="XAUUSD"
-            placeholder="Example: XAUUSD"
-            autocomplete="off"
-          >
-        </div>
+  let previous = -Infinity;
+  const list = records.slice(1).map((values, i) => {
+    const fail = why => { throw new Error(`Row ${i + 2}: ${why}`); };
+    if (values.length !== headers.length) fail("the number of fields does not match the CSV header.");
+    const cell = name => String(values[headers.indexOf(name)] ?? "").trim();
 
-        <div class="field">
-          <label for="timeframe">TIMEFRAME</label>
-          <select id="timeframe">
-            <option value="M1">M1</option>
-            <option value="M5">M5</option>
-            <option value="M15">M15</option>
-            <option value="M30">M30</option>
-            <option value="H1">H1</option>
-            <option value="H4">H4</option>
-            <option value="D1">D1</option>
-            <option value="W1">W1</option>
-            <option value="MN">MN</option>
-          </select>
-        </div>
+    const raw = cell("timestamp");
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/i.test(raw))
+      fail("timestamp must be ISO-8601 and include a timezone.");
+    const [year, month, day] = raw.slice(0, 10).split("-").map(Number);
+    const time = Date.parse(raw);
+    // Browsers silently shift dates such as 30 February, so check the day.
+    if (!Number.isFinite(time) || day > new Date(Date.UTC(year, month, 0)).getUTCDate())
+      fail("timestamp is not a valid date.");
+    if (time <= previous) fail("timestamps must be strictly chronological with no duplicates.");
+    previous = time;
 
-        <div class="field">
-          <label for="apiBase">BACKEND API URL</label>
-          <input
-            id="apiBase"
-            type="url"
-            placeholder="Same origin or backend URL"
-          >
-        </div>
-
-        <div class="field">
-          <label for="csvFile">HISTORICAL CSV FILE</label>
-
-          <div class="dropzone" id="dropzone">
-            <div>
-              <div class="drop-icon">⇧</div>
-              <div class="drop-title">Choose or drop your CSV file</div>
-              <div class="drop-subtitle">
-                CSV format · Maximum 50,000 candles · Maximum 30 MB
-              </div>
-              <div class="file-name" id="fileName">
-                No file selected
-              </div>
-            </div>
-          </div>
-
-          <input
-            id="csvFile"
-            type="file"
-            accept=".csv,text/csv"
-            hidden
-          >
-        </div>
-
-        <div class="top-actions">
-          <button class="button primary" id="validateButton" type="button">
-            VALIDATE AND PREVIEW
-          </button>
-
-          <button class="button" id="clearButton" type="button">
-            CLEAR
-          </button>
-        </div>
-
-        <div class="message" id="validationMessage">
-          Select a CSV file to begin. The data will be validated
-          locally before any import request is sent.
-        </div>
-      </section>
-
-      <aside>
-
-        <section class="panel">
-          <div class="panel-head">
-            <h2>CSV FORMAT REQUIREMENTS</h2>
-            <span class="panel-tag">DATA SCHEMA</span>
-          </div>
-
-          <div class="requirements">
-
-            <div class="requirement">
-              <div class="requirement-icon">01</div>
-              <div>
-                <div class="requirement-title">Required columns</div>
-                <div class="requirement-copy">
-                  timestamp, open, high, low, close
-                </div>
-              </div>
-            </div>
-
-            <div class="requirement">
-              <div class="requirement-icon">02</div>
-              <div>
-                <div class="requirement-title">Optional column</div>
-                <div class="requirement-copy">
-                  volume. Missing volume values are treated as zero.
-                </div>
-              </div>
-            </div>
-
-            <div class="requirement">
-              <div class="requirement-icon">03</div>
-              <div>
-                <div class="requirement-title">Timestamp format</div>
-                <div class="requirement-copy">
-                  ISO-8601 with timezone, such as
-                  2026-01-01T00:00:00Z or
-                  2026-01-01T02:00:00+02:00.
-                </div>
-              </div>
-            </div>
-
-            <div class="requirement">
-              <div class="requirement-icon">04</div>
-              <div>
-                <div class="requirement-title">Chronological order</div>
-                <div class="requirement-copy">
-                  Oldest candle first. Timestamps must be strictly
-                  increasing and cannot contain duplicates.
-                </div>
-              </div>
-            </div>
-
-            <div class="requirement">
-              <div class="requirement-icon">05</div>
-              <div>
-                <div class="requirement-title">Candle integrity</div>
-                <div class="requirement-copy">
-                  Prices must be positive and high/low values must
-                  correctly contain the open and close.
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </section>
-
-        <section class="panel">
-          <div class="panel-head">
-            <h2>IMPORT SAFEGUARDS</h2>
-          </div>
-
-          <div class="requirements">
-
-            <div class="requirement">
-              <div class="requirement-icon">✓</div>
-              <div>
-                <div class="requirement-title">Local validation</div>
-                <div class="requirement-copy">
-                  Invalid files are rejected before upload.
-                </div>
-              </div>
-            </div>
-
-            <div class="requirement">
-              <div class="requirement-icon">✓</div>
-              <div>
-                <div class="requirement-title">Duplicate handling</div>
-                <div class="requirement-copy">
-                  The database uses symbol, timeframe and timestamp
-                  as its unique candle key.
-                </div>
-              </div>
-            </div>
-
-            <div class="requirement">
-              <div class="requirement-icon">✓</div>
-              <div>
-                <div class="requirement-title">Historical research only</div>
-                <div class="requirement-copy">
-                  This importer does not connect to a broker or
-                  execute orders.
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </section>
-
-      </aside>
-    </div>
-
-    <section class="panel">
-      <div class="panel-head">
-        <h2>IMPORT PREVIEW</h2>
-        <span class="panel-tag" id="previewStatus">AWAITING FILE</span>
-      </div>
-
-      <div class="stats">
-        <div class="stat">
-          <div class="stat-label">VALID CANDLES</div>
-          <div class="stat-value" id="validCount">—</div>
-        </div>
-
-        <div class="stat">
-          <div class="stat-label">FIRST TIMESTAMP</div>
-          <div class="stat-value" id="firstTimestamp" style="font-size:12px">
-            —
-          </div>
-        </div>
-
-        <div class="stat">
-          <div class="stat-label">LAST TIMESTAMP</div>
-          <div class="stat-value" id="lastTimestamp" style="font-size:12px">
-            —
-          </div>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>TIMESTAMP</th>
-              <th>OPEN</th>
-              <th>HIGH</th>
-              <th>LOW</th>
-              <th>CLOSE</th>
-              <th>VOLUME</th>
-            </tr>
-          </thead>
-
-          <tbody id="previewRows">
-            <tr>
-              <td colspan="6" class="empty">
-                No preview available. Select and validate a CSV file.
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-head">
-        <h2>DATABASE IMPORT</h2>
-        <span class="panel-tag">SQLITE STORAGE API</span>
-      </div>
-
-      <div class="message" id="importMessage">
-        Validate a CSV file before enabling the import operation.
-      </div>
-
-      <div class="progress-track">
-        <div class="progress-bar" id="progressBar"></div>
-      </div>
-
-      <div class="top-actions" style="margin-top:15px">
-        <button
-          class="button primary"
-          id="importButton"
-          type="button"
-          disabled
-        >
-          IMPORT VALIDATED DATA
-        </button>
-      </div>
-    </section>
-
-    <footer class="footer">
-      PLAYBOY EA · HISTORICAL DATA INFRASTRUCTURE.
-      Imported records are stored for historical analysis and offline
-      simulation. Importing data does not verify its original market
-      source, completeness or accuracy.
-    </footer>
-
-  </main>
-
-  <script>
-    "use strict";
-
-    const STORAGE_KEY = "playboy_ea_api_base";
-    const MAX_FILE_BYTES = 30 * 1024 * 1024;
-    const MAX_CANDLES = 50000;
-
-    const REQUIRED_COLUMNS = [
-      "timestamp",
-      "open",
-      "high",
-      "low",
-      "close"
-    ];
-
-    const $ = (id) => document.getElementById(id);
-
-    let selectedFile = null;
-    let validatedCandles = [];
-    let validatedSignature = "";
-
-    function apiBase() {
-      const input = $("apiBase").value.trim();
-
-      return input
-        ? input.replace(/\/+$/, "")
-        : window.location.origin;
-    }
-
-    function setMessage(id, text, type = "") {
-      const node = $(id);
-
-      node.textContent = text;
-      node.className = "message" + (type ? " " + type : "");
-    }
-
-    function formatDate(value) {
-      const date = new Date(value);
-
-      if (Number.isNaN(date.getTime())) {
-        return value;
+    const number = name => {
+      const value = cell(name);
+      if (value === "") {
+        if (name === "volume") return 0;
+        fail(name + " is missing.");
       }
-
-      return date.toLocaleString();
-    }
-
-    function formatNumber(value) {
-      return new Intl.NumberFormat(undefined, {
-        maximumFractionDigits: 6
-      }).format(value);
-    }
-
-    function validSymbol(value) {
-      return /^[A-Z0-9][A-Z0-9._-]{2,19}$/.test(value);
-    }
-
-    function validTimeframe(value) {
-      return [
-        "M1", "M5", "M15", "M30",
-        "H1", "H4", "D1", "W1", "MN"
-      ].includes(value);
-    }
-
-    function resetPreview() {
-      validatedCandles = [];
-      validatedSignature = "";
-
-      $("validCount").textContent = "—";
-      $("firstTimestamp").textContent = "—";
-      $("lastTimestamp").textContent = "—";
-
-      $("previewStatus").textContent = "AWAITING FILE";
-      $("importButton").disabled = true;
-      $("progressBar").style.width = "0%";
-
-      $("previewRows").replaceChildren();
-
-      const row = document.createElement("tr");
-      const cell = document.createElement("td");
-
-      cell.colSpan = 6;
-      cell.className = "empty";
-      cell.textContent = "No validated data available.";
-
-      row.appendChild(cell);
-      $("previewRows").appendChild(row);
-    }
-
-    function parseCSV(text) {
-      const records = [];
-
-      let row = [];
-      let field = "";
-      let inQuotes = false;
-
-      for (let i = 0; i < text.length; i++) {
-        const character = text[i];
-
-        if (inQuotes) {
-          if (character === '"') {
-            if (text[i + 1] === '"') {
-              field += '"';
-              i++;
-            } else {
-              inQuotes = false;
-            }
-          } else {
-            field += character;
-          }
-
-          continue;
-        }
-
-        if (character === '"' && field.length === 0) {
-          inQuotes = true;
-          continue;
-        }
-
-        if (character === ",") {
-          row.push(field);
-          field = "";
-          continue;
-        }
-
-        if (character === "\n" || character === "\r") {
-          row.push(field);
-          field = "";
-
-          if (row.some(value => value.trim() !== "")) {
-            records.push(row);
-          }
-
-          row = [];
-
-          if (
-            character === "\r" &&
-            text[i + 1] === "\n"
-          ) {
-            i++;
-          }
-
-          continue;
-        }
-
-        field += character;
-      }
-
-      if (inQuotes) {
-        throw new Error(
-          "CSV contains an unclosed quoted field."
-        );
-      }
-
-      row.push(field);
-
-      if (row.some(value => value.trim() !== "")) {
-        records.push(row);
-      }
-
-      return records;
-    }
-
-    function normaliseTimestamp(value, rowNumber) {
-      const raw = String(value || "").trim();
-
-      const isoPattern =
-        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i;
-
-      if (!isoPattern.test(raw)) {
-        throw new Error(
-          "Row " + rowNumber +
-          ": timestamp must be ISO-8601 and include a timezone."
-        );
-      }
-
-      const milliseconds = Date.parse(raw);
-
-      if (!Number.isFinite(milliseconds)) {
-        throw new Error(
-          "Row " + rowNumber +
-          ": timestamp is not a valid date."
-        );
-      }
-
-      return {
-        iso: new Date(milliseconds).toISOString(),
-        milliseconds
-      };
-    }
-
-    function parseNumber(value, column, rowNumber, defaultValue) {
-      const raw = String(value ?? "").trim();
-
-      if (raw === "" && defaultValue !== undefined) {
-        return defaultValue;
-      }
-
-      if (raw === "") {
-        throw new Error(
-          "Row " + rowNumber +
-          ": " + column + " is missing."
-        );
-      }
-
-      const number = Number(raw);
-
-      if (!Number.isFinite(number)) {
-        throw new Error(
-          "Row " + rowNumber +
-          ": " + column + " must be a finite number."
-        );
-      }
-
-      return number;
-    }
-
-    function validateCandle(candle, rowNumber) {
-      const prices = [
-        candle.open,
-        candle.high,
-        candle.low,
-        candle.close
-      ];
-
-      if (prices.some(value => value <= 0)) {
-        throw new Error(
-          "Row " + rowNumber +
-          ": OHLC prices must be greater than zero."
-        );
-      }
-
-      if (candle.volume < 0) {
-        throw new Error(
-          "Row " + rowNumber +
-          ": volume cannot be negative."
-        );
-      }
-
-      const expectedHigh = Math.max(...prices);
-      const expectedLow = Math.min(...prices);
-
-      if (candle.high < expectedHigh) {
-        throw new Error(
-          "Row " + rowNumber +
-          ": high is lower than another OHLC value."
-        );
-      }
-
-      if (candle.low > expectedLow) {
-        throw new Error(
-          "Row " + rowNumber +
-          ": low is higher than another OHLC value."
-        );
-      }
-    }
-
-    function parseAndValidate(text) {
-      const symbol = $("symbol").value.trim().toUpperCase();
-      const timeframe = $("timeframe").value;
-
-      if (!validSymbol(symbol)) {
-        throw new Error(
-          "Invalid symbol. Use 3–20 letters, digits, dots, underscores or hyphens."
-        );
-      }
-
-      if (!validTimeframe(timeframe)) {
-        throw new Error("Unsupported timeframe.");
-      }
-
-      const records = parseCSV(text.replace(/^\uFEFF/, ""));
-
-      if (records.length < 2) {
-        throw new Error(
-          "The CSV must contain a header and at least one candle."
-        );
-      }
-
-      const headers = records[0].map(
-        item => String(item).trim().toLowerCase()
-      );
-
-      if (headers.some(value => !value)) {
-        throw new Error("CSV contains an empty column name.");
-      }
-
-      if (new Set(headers).size !== headers.length) {
-        throw new Error("CSV contains duplicate column names.");
-      }
-
-      const missing = REQUIRED_COLUMNS.filter(
-        column => !headers.includes(column)
-      );
-
-      if (missing.length) {
-        throw new Error(
-          "Missing required columns: " + missing.join(", ")
-        );
-      }
-
-      const indexes = {};
-
-      headers.forEach((header, index) => {
-        indexes[header] = index;
-      });
-
-      const candles = [];
-      let previousTimestamp = -Infinity;
-
-      for (let i = 1; i < records.length; i++) {
-        const rowNumber = i + 1;
-        const values = records[i];
-
-        if (values.length !== headers.length) {
-          throw new Error(
-            "Row " + rowNumber +
-            ": the number of fields does not match the CSV header."
-          );
-        }
-
-        const timestamp = normaliseTimestamp(
-          values[indexes.timestamp],
-          rowNumber
-        );
-
-        if (timestamp.milliseconds <= previousTimestamp) {
-          throw new Error(
-            "Row " + rowNumber +
-            ": timestamps must be strictly chronological with no duplicates."
-          );
-        }
-
-        previousTimestamp = timestamp.milliseconds;
-
-        const candle = {
-          timestamp: timestamp.iso,
-          open: parseNumber(
-            values[indexes.open], "open", rowNumber
-          ),
-          high: parseNumber(
-            values[indexes.high], "high", rowNumber
-          ),
-          low: parseNumber(
-            values[indexes.low], "low", rowNumber
-          ),
-          close: parseNumber(
-            values[indexes.close], "close", rowNumber
-          ),
-          volume: indexes.volume === undefined
-            ? 0
-            : parseNumber(
-                values[indexes.volume],
-                "volume",
-                rowNumber,
-                0
-              )
-        };
-
-        validateCandle(candle, rowNumber);
-
-        candles.push(candle);
-
-        if (candles.length > MAX_CANDLES) {
-          throw new Error(
-            "The file exceeds the 50,000 candle import limit."
-          );
-        }
-      }
-
-      return {
-        symbol,
-        timeframe,
-        candles
-      };
-    }
-
-    function renderPreview(candles) {
-      const body = $("previewRows");
-      body.replaceChildren();
-
-      const preview = candles.slice(0, 12);
-
-      preview.forEach(candle => {
-        const row = document.createElement("tr");
-
-        const values = [
-          formatDate(candle.timestamp),
-          formatNumber(candle.open),
-          formatNumber(candle.high),
-          formatNumber(candle.low),
-          formatNumber(candle.close),
-          formatNumber(candle.volume)
-        ];
-
-        values.forEach(value => {
-          const cell = document.createElement("td");
-          cell.textContent = value;
-          row.appendChild(cell);
-        });
-
-        body.appendChild(row);
-      });
-
-      $("validCount").textContent =
-        candles.length.toLocaleString();
-
-      $("firstTimestamp").textContent =
-        formatDate(candles[0].timestamp);
-
-      $("lastTimestamp").textContent =
-        formatDate(candles[candles.length - 1].timestamp);
-
-      $("previewStatus").textContent =
-        "VALIDATED · " + candles.length.toLocaleString();
-    }
-
-    async function readSelectedFile() {
-      if (!selectedFile) {
-        throw new Error("Select a CSV file first.");
-      }
-
-      if (!selectedFile.name.toLowerCase().endsWith(".csv")) {
-        throw new Error("Only CSV files are supported.");
-      }
-
-      if (selectedFile.size > MAX_FILE_BYTES) {
-        throw new Error("File exceeds the 30 MB size limit.");
-      }
-
-      if (selectedFile.size === 0) {
-        throw new Error("The selected file is empty.");
-      }
-
-      return selectedFile.text();
-    }
-
-    function currentSignature() {
-      return [
-        selectedFile ? selectedFile.name : "",
-        selectedFile ? selectedFile.size : "",
-        selectedFile ? selectedFile.lastModified : "",
-        $("symbol").value.trim().toUpperCase(),
-        $("timeframe").value
-      ].join("|");
-    }
-
-    async function validateFile() {
-      const button = $("validateButton");
-
-      button.disabled = true;
-      button.textContent = "VALIDATING…";
-
-      resetPreview();
-
-      try {
-        const text = await readSelectedFile();
-        const result = parseAndValidate(text);
-
-        validatedCandles = result.candles;
-        validatedSignature = currentSignature();
-
-        renderPreview(validatedCandles);
-
-        $("importButton").disabled = false;
-
-        setMessage(
-          "Validation successful. " +
-          result.candles.length.toLocaleString() +
-          " candles passed the local checks for " +
-          result.symbol + " " + result.timeframe +
-          ". Review the preview before importing.",
-          "success"
-        );
-
-      } catch (error) {
-        resetPreview();
-
-        setMessage(
-          error.message || "CSV validation failed.",
-          "error"
-        );
-
-      } finally {
-        button.disabled = false;
-        button.textContent = "VALIDATE AND PREVIEW";
-      }
-    }
-
-    async function importData() {
-      if (!validatedCandles.length) {
-        setMessage(
-          "Validate a CSV file before importing.",
-          "error"
-        );
-
-        return;
-      }
-
-      if (validatedSignature !== currentSignature()) {
-        resetPreview();
-
-        setMessage(
-          "The file or dataset settings changed. Validate the file again.",
-          "error"
-        );
-
-        return;
-      }
-
-      const button = $("importButton");
-
-      button.disabled = true;
-      button.textContent = "IMPORTING…";
-
-      $("progressBar").style.width = "20%";
-
-      setMessage(
-        "Sending validated historical candles to the storage API…"
-      );
-
-      try {
-        const payload = {
-          symbol: $("symbol").value.trim().toUpperCase(),
-          timeframe: $("timeframe").value,
-          source: "PLAYBOY_EA_CSV_IMPORT",
-          candles: validatedCandles
-        };
-
-        const response = await fetch(
-          apiBase() + "/api/storage/candles",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Accept": "application/json"
-            },
-            cache: "no-store",
-            body: JSON.stringify(payload)
-          }
-        );
-
-        $("progressBar").style.width = "80%";
-
-        const body = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-          let detail = body.detail || "HTTP " + response.status;
-
-          if (Array.isArray(detail)) {
-            detail = detail.map(item =>
-              item.msg || JSON.stringify(item)
-            ).join("; ");
-          }
-
-          throw new Error(String(detail));
-        }
-
-        $("progressBar").style.width = "100%";
-
-        const savedCount =
-          body.rows_upserted ??
-          body.rows_received ??
-          validatedCandles.length;
-
-        setMessage(
-          "Import successful. " +
-          Number(savedCount).toLocaleString() +
-          " candles were submitted. Database now contains " +
-          Number(
-            body.total_dataset_rows ?? 0
-          ).toLocaleString() +
-          " records for " +
-          body.symbol + " " + body.timeframe +
-          ". You can now open the chart workspace.",
-          "success"
-        );
-
-        $("previewStatus").textContent = "SAVED TO DATABASE";
-
-        $("importButton").textContent = "IMPORT COMPLETED";
-
-      } catch (error) {
-        $("progressBar").style.width = "0%";
-
-        setMessage(
-          "Import failed: " + error.message +
-          ". Check the backend URL, API availability and CORS configuration.",
-          "error"
-        );
-
-        button.disabled = false;
-        button.textContent = "RETRY IMPORT";
-      }
-    }
-
-    function chooseFile(file) {
-      if (!file) return;
-
-      selectedFile = file;
-
-      $("fileName").textContent =
-        file.name + " · " +
-        (file.size / 1024).toFixed(1) + " KB";
-
-      resetPreview();
-
-      setMessage(
-        "File selected. Choose VALIDATE AND PREVIEW to check the data before importing."
-      );
-
-      $("importButton").textContent = "IMPORT VALIDATED DATA";
-    }
-
-    function clearAll() {
-      selectedFile = null;
-
-      $("csvFile").value = "";
-      $("fileName").textContent = "No file selected";
-
-      resetPreview();
-
-      setMessage(
-        "Selection cleared. Choose another historical CSV file."
-      );
-
-      $("importButton").textContent = "IMPORT VALIDATED DATA";
-    }
-
-    const dropzone = $("dropzone");
-
-    dropzone.addEventListener("click", () => {
-      $("csvFile").click();
+      return Number.isFinite(Number(value)) ? Number(value) : fail(name + " must be a finite number.");
+    };
+    const candle = {
+      timestamp: new Date(time).toISOString(),
+      open: number("open"), high: number("high"), low: number("low"), close: number("close"),
+      volume: number("volume")
+    };
+    const prices = [candle.open, candle.high, candle.low, candle.close];
+    if (prices.some(p => p <= 0)) fail("OHLC prices must be greater than zero.");
+    if (candle.volume < 0) fail("volume cannot be negative.");
+    if (candle.high < Math.max(...prices)) fail("high is lower than another OHLC value.");
+    if (candle.low > Math.min(...prices)) fail("low is higher than another OHLC value.");
+    return candle;
+  });
+  return { symbol, timeframe, list };
+}
+
+function reset() {
+  candles = []; signature = "";
+  $("review").hidden = true;
+  $("importButton").disabled = true;
+  $("importButton").textContent = "Import validated data";
+  $("bar").style.width = "0";
+  say("importMessage", "Choose a valid file to enable import.");
+}
+
+function render(list) {
+  const date = v => new Date(v).toLocaleString();
+  const number = v => v.toLocaleString(undefined, { maximumFractionDigits: 6 });
+  $("previewRows").replaceChildren(...list.slice(0, 12).map(c => {
+    const row = document.createElement("tr");
+    for (const value of [date(c.timestamp), ...[c.open, c.high, c.low, c.close, c.volume].map(number)])
+      row.appendChild(document.createElement("td")).textContent = value;
+    return row;
+  }));
+  $("validCount").textContent = list.length.toLocaleString();
+  $("range").textContent = `${date(list[0].timestamp)} to ${date(list[list.length - 1].timestamp)}`;
+
+  const step = Math.max(1, Math.ceil(list.length / 200));
+  const closes = list.filter((_, i) => i % step === 0 || i === list.length - 1).map(c => c.close);
+  const low = Math.min(...closes), span = Math.max(...closes) - low || 1;
+  $("line").setAttribute("points", closes.map((v, i) =>
+    `${i / (closes.length - 1 || 1) * 300},${95 - (v - low) / span * 90}`).join(" "));
+  $("review").hidden = false;
+}
+
+async function check() {
+  if (!selectedFile) return;
+  const mine = ++run;   // ignore results from an older check
+  reset();
+  say("message", "Checking…");
+  try {
+    if (!selectedFile.name.toLowerCase().endsWith(".csv")) throw new Error("Only CSV files are supported.");
+    if (selectedFile.size > MAX_FILE_BYTES) throw new Error("File exceeds the 30 MB size limit.");
+    if (!selectedFile.size) throw new Error("The selected file is empty.");
+    const text = await selectedFile.text();
+    if (mine !== run) return;
+    const result = parseAndValidate(text);
+    candles = result.list;
+    signature = currentSignature();
+    render(candles);
+    $("importButton").disabled = false;
+    say("message", `✓ ${candles.length.toLocaleString()} candles passed for ${result.symbol} ${result.timeframe}.`, "good");
+    say("importMessage", "Review the preview, then import.");
+  } catch (error) {
+    if (mine !== run) return;
+    reset();
+    say("message", error.message || "CSV validation failed.", "bad");
+  }
+}
+
+async function importData() {
+  if (busy) return;
+  if (!candles.length || signature !== currentSignature()) {
+    reset();
+    return say("message", "The file or settings changed. Choose the file again.", "bad");
+  }
+  const button = $("importButton");
+  const payload = { symbol: symbolValue(), timeframe: $("timeframe").value, source: "PLAYBOY_EA_CSV_IMPORT", candles };
+  busy = $("fields").disabled = button.disabled = true;
+  button.textContent = "Importing…";
+  $("bar").style.width = "40%";
+  say("importMessage", "Sending candles to storage…");
+  try {
+    const base = ($("apiBase").value.trim() || location.origin).replace(/\/+$/, "");
+    const response = await fetch(base + "/api/storage/candles", {
+      method: "POST", cache: "no-store",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(payload)
     });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const detail = body.detail || "HTTP " + response.status;
+      throw new Error(Array.isArray(detail) ? detail.map(d => d.msg || JSON.stringify(d)).join("; ") : String(detail));
+    }
+    const sent = body.rows_upserted ?? body.rows_received ?? candles.length;
+    const total = body.total_dataset_rows;
+    $("bar").style.width = "100%";
+    button.textContent = "✓ Import completed";
+    say("importMessage", `${Number(sent).toLocaleString()} candles submitted for ${payload.symbol} ${payload.timeframe}.` +
+      (total == null ? "" : ` The database now holds ${Number(total).toLocaleString()}.`), "good");
+  } catch (error) {
+    $("bar").style.width = "0";
+    button.disabled = false;
+    button.textContent = "Retry import";
+    say("importMessage", `Import failed: ${error.message}. Check the backend address and CORS.`, "bad");
+  } finally {
+    busy = $("fields").disabled = false;
+  }
+}
 
-    dropzone.addEventListener("dragover", event => {
-      event.preventDefault();
-      dropzone.classList.add("dragover");
-    });
+function chooseFile(file) {
+  if (!file || busy) return;
+  selectedFile = file;
+  $("fileName").textContent = `${file.name} · ${(file.size / 1024).toFixed(1)} KB`;
+  check();
+}
 
-    dropzone.addEventListener("dragleave", () => {
-      dropzone.classList.remove("dragover");
-    });
-
-    dropzone.addEventListener("drop", event => {
-      event.preventDefault();
-      dropzone.classList.remove("dragover");
-
-      const file = event.dataTransfer.files[0];
-
-      chooseFile(file);
-    });
-
-    $("csvFile").addEventListener("change", event => {
-      chooseFile(event.target.files[0]);
-    });
-
-    $("validateButton").addEventListener(
-      "click",
-      validateFile
-    );
-
-    $("importButton").addEventListener(
-      "click",
-      importData
-    );
-
-    $("clearButton").addEventListener(
-      "click",
-      clearAll
-    );
-
-    [
-      "symbol",
-      "timeframe"
-    ].forEach(id => {
-      $(id).addEventListener("change", () => {
-        if (validatedCandles.length) {
-          resetPreview();
-
-          setMessage(
-            "Dataset settings changed. Validate the file again before importing."
-          );
-        }
-      });
-    });
-
-    $("apiBase").addEventListener("change", () => {
-      const value = $("apiBase").value.trim();
-
-      if (!value) {
-        localStorage.removeItem(STORAGE_KEY);
-        return;
-      }
-
-      try {
-        const url = new URL(value);
-
-        if (!["http:", "https:"].includes(url.protocol)) {
-          throw new Error("Invalid protocol");
-        }
-
-        localStorage.setItem(
-          STORAGE_KEY,
-          value.replace(/\/+$/, "")
-        );
-
-      } catch (_) {
-        setMessage(
-          "Enter a valid HTTP or HTTPS backend URL.",
-          "error"
-        );
-      }
-    });
-
-    $("apiBase").value =
-      localStorage.getItem(STORAGE_KEY) || "";
-  </script>
+$("timeframe").append(...TIMEFRAMES.map(t => new Option(t, t)));
+$("csvFile").addEventListener("change", e => { chooseFile(e.target.files[0]); e.target.value = ""; });
+const zone = $("dropzone");
+zone.addEventListener("dragover", e => { e.preventDefault(); zone.classList.add("over"); });
+zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+zone.addEventListener("drop", e => { e.preventDefault(); zone.classList.remove("over"); chooseFile(e.dataTransfer.files[0]); });
+$("symbol").addEventListener("change", check);
+$("timeframe").addEventListener("change", check);
+$("importButton").addEventListener("click", importData);
+$("clearButton").addEventListener("click", () => {
+  run++; selectedFile = null; reset();
+  $("fileName").textContent = "No file selected";
+  say("message", "Cleared. Choose another file.");
+});
+$("apiBase").addEventListener("change", () => {
+  const value = $("apiBase").value.trim();
+  try {
+    if (!value) return localStorage.removeItem(STORAGE_KEY);
+    if (!["http:", "https:"].includes(new URL(value).protocol)) throw new Error();
+    localStorage.setItem(STORAGE_KEY, value.replace(/\/+$/, ""));
+  } catch { say("message", "Enter a valid HTTP or HTTPS backend address.", "bad"); }
+});
+$("apiBase").value = localStorage.getItem(STORAGE_KEY) || "";
+</script>
 </body>
 </html>
